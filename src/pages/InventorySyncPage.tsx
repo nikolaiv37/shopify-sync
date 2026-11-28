@@ -30,6 +30,23 @@ const reasons: Record<string, string> = {
   'quantity-changed-after-preview': 'Наличността е променена след прегледа. Обновете прегледа.',
   'persisted-identity': 'Записана идентичност', 'corroborated-evidence': 'Потвърдено по независими данни',
 };
+const DAY = 86_400_000;
+function staleness(iso?: string, now = Date.now()) {
+  if (!iso) return { label: 'няма успешен синхрон', tone: 'err' as const };
+  const days = Math.floor((now - new Date(iso).getTime()) / DAY);
+  const label = days <= 0 ? 'днес' : days === 1 ? 'преди 1 ден' : `преди ${days} дни`;
+  return { label, tone: days > 30 ? 'err' as const : days > 7 ? 'warn' as const : 'ok' as const };
+}
+function syncBlockReason(p: InventoryPreview | undefined, expired: boolean) {
+  if (!p) return 'Първо направете преглед.';
+  if (expired) return 'Прегледът е изтекъл. Направете нов.';
+  if (p.feedHealth?.blocked) return 'Блокирано: фийдът изглежда непълен.';
+  if (p.prerequisites.length) return 'Блокирано: вижте съобщението в картата.';
+  if (p.canApply) return '';
+  if (p.summary.changes === 0) return 'Няма промени за запис — всичко е актуално.';
+  return 'Нужна е настройка или преглед на проблемите.';
+}
+const isProblem = (status: string) => !['change', 'already', 'verified'].includes(status);
 function download(name: string, body: string, type: string) {
   const url = URL.createObjectURL(new Blob([body], { type })); const link = document.createElement('a'); link.href = url; link.download = name; link.click(); URL.revokeObjectURL(url);
 }
@@ -105,6 +122,10 @@ export function InventorySyncPage() {
   }
   async function inspect(supplier: SupplierKey, allowPartial = true) {
     await task(`preview-${supplier}`, async () => { setSelected(supplier); setShowDiscovery(false); setPage(0); setOutcomes({}); setLarge(false); const p = await previewInventory(supplier, allowPartial, readProgress); setPreviews(prev => ({ ...prev, [supplier]: p })); setMessage(`${names[supplier]}: прегледът е готов. Няма направени промени.${p.partial ? ' Ще се синхронизират само потвърдените продукти; останалите се пропускат.' : ''}`); });
+  }
+  async function inspectAll() {
+    for (const s of suppliers) await inspect(s.key);
+    setMessage('Прегледът на трите доставчика е готов. Няма направени промени.');
   }
   async function startVendorSync(supplier: SupplierKey) {
     const p = previews[supplier];
@@ -193,8 +214,22 @@ export function InventorySyncPage() {
   const percent = progress?.total ? Math.min(100, Math.round(progress.processed / progress.total * 100)) : undefined;
   return <DashboardLayout active="inventory" eyebrow="Оперативен панел" title="Синхронизация на наличности" subtitle="Прегледайте текущото състояние, след което синхронизирайте нужните промени за избрания доставчик.">
     <div className="inventory-v2">
-      <div className="inv-workflow"><span>1 · Преглед</span><span>2 · Синхронизирай</span></div>
-      <p className="inv-help">Натиснете „Преглед“: вижте колко продукта са актуални и колко чакат промяна. „Синхронизирай“ записва показаните промени директно в Shopify.</p>
+      {(() => {
+        const valid = suppliers.map(s => previews[s.key]).filter((p): p is InventoryPreview => !!p && !expired(p));
+        const pendingChanges = valid.filter(p => p.canApply).reduce((sum, p) => sum + p.summary.changes, 0);
+        const synced = Object.values(syncResults).some(Boolean);
+        const latestPreview = valid.map(p => p.generatedAt).sort().at(-1);
+        const reviewDone = valid.length === suppliers.length;
+        return <div className="inv-stepper-row">
+          <ol className="inv-stepper" aria-label="Стъпки">
+            <li className={reviewDone ? 'is-done' : 'is-now'}><b>{reviewDone ? '✓ ' : ''}Преглед</b><span>{valid.length ? `${valid.length} от ${suppliers.length} · ${date(latestPreview)}` : 'само четене, без промени'}</span></li>
+            <li className={pendingChanges ? 'is-now' : synced ? 'is-done' : ''}><b>Синхронизиране</b><span>{pendingChanges ? `${nf.format(pendingChanges)} промени чакат` : valid.length ? 'няма чакащи промени' : 'след прегледа'}</span></li>
+            <li className={synced && !pendingChanges ? 'is-done' : ''}><b>Готово</b><span>отчет в историята</span></li>
+          </ol>
+          <Button variant="secondary" disabled={!!busy} onClick={() => void inspectAll()}>Прегледай всички</Button>
+        </div>;
+      })()}
+      <p className="inv-help">„Преглед“ само чете: показва колко продукта са актуални и колко чакат промяна. „Синхронизирай“ записва показаните промени директно в Shopify.</p>
       {showDiscovery && discovery && <div className="inv-workflow"><Button variant="primary" disabled={!!busy || !discovery.batches.length || discovery.prerequisites.length > 0 || clock >= new Date(discovery.expiresAt).getTime()} onClick={() => setMappingConfirm(true)}>Запиши проверените съпоставяния</Button><span>{nf.format(discovery.proposedMappings)} предложени записи · без промяна на наличности</span></div>}
       {busy === 'backfill' && <Button onClick={() => { stopMapping.current = true; setMessage('Съпоставянето ще спре след текущата партида. Завършените записи се запазват.'); }}>Спри след текущата партида</Button>}
       {busy && <Progress percent={percent} text={busy === 'discovery' || busy?.startsWith('prepare-') ? message || 'Проверяват се идентичностите за избрания доставчик…' : busy.startsWith('apply') || busy === 'backfill' ? message || 'Проверка и прилагане на партидата…' : message || 'Чете се избраният каталог и неговите наличности. Без записи…'} />}
@@ -207,17 +242,26 @@ export function InventorySyncPage() {
           return <article key={s.key} className={`supplier-card inv-card ${selected === s.key && !showDiscovery ? 'is-selected' : ''}`}>
             <div className="card-head"><div><h3>{s.name}</h3><p className="card-caption">Shopify{p ? ` · ${p.location.name}` : ''}</p></div><span className={`inv-state ${p && p.summary.changes === 0 && p.summary.alreadyCorrect > 0 ? 'is-verified' : ''}`}>{p ? p.setup?.batches.length && !p.summary.matched ? 'Нужна първоначална настройка' : p.canApply ? 'Готово за синхрон' : p.summary.alreadyCorrect > 0 && !p.summary.changes ? 'Актуално' : 'Нужен преглед' : latest?.status === 'partial' ? 'Частично записано' : 'Нужен преглед'}</span></div>
             <p className="inv-connection">{p ? 'Връзка потвърдена при прегледа' : 'Връзка и идентичности: непроверени'}</p>
-            <div className="inv-metrics"><div><strong>{p ? nf.format(p.summary.alreadyCorrect) : '—'}</strong><span>вече актуални</span></div><div><strong>{p ? nf.format(p.summary.changes) : '—'}</strong><span>промени</span></div><div><strong>{p ? nf.format(p.summary.skipped) : '—'}</strong><span>пропуснати</span></div></div>
-            <dl className="inv-timestamps"><div><dt>Преглед</dt><dd>{date(p?.generatedAt)}{p && expired(p) ? ' · изтекъл' : ''}</dd></div><div><dt>Успешен синхрон</dt><dd>{date(last?.finishedAt)}</dd></div></dl>
+            {p ? (() => {
+              const total = Math.max(1, p.summary.alreadyCorrect + p.summary.changes + p.summary.skipped);
+              return <div className="inv-bar" role="img" aria-label={`${p.summary.alreadyCorrect} актуални, ${p.summary.changes} промени, ${p.summary.skipped} пропуснати`}>
+                <span className="is-ok" style={{ width: `${p.summary.alreadyCorrect / total * 100}%` }} />
+                <span className="is-change" style={{ width: `${p.summary.changes / total * 100}%` }} />
+                <span className="is-skip" style={{ width: `${p.summary.skipped / total * 100}%` }} />
+              </div>;
+            })() : <div className="inv-bar is-empty" aria-hidden="true" />}
+            <div className="inv-metrics"><div><strong>{p ? nf.format(p.summary.alreadyCorrect) : '—'}</strong><span><i className="inv-key is-ok" />вече актуални</span></div><div><strong className={p?.summary.changes ? 'is-change' : ''}>{p ? nf.format(p.summary.changes) : '—'}</strong><span><i className="inv-key is-change" />промени</span></div><div><strong>{p ? nf.format(p.summary.skipped) : '—'}</strong><span><i className="inv-key is-skip" />пропуснати</span></div></div>
+            <dl className="inv-timestamps"><div><dt>Преглед</dt><dd>{date(p?.generatedAt)}{p && expired(p) ? ' · изтекъл' : ''}</dd></div><div><dt>Успешен синхрон</dt><dd>{date(last?.finishedAt)} {(() => { const st = staleness(last?.finishedAt, clock); return <span className={`inv-age is-${st.tone}`}>{st.label}</span>; })()}</dd></div></dl>
             {p?.mappingMissing ? <p className="inv-help">{p.mappingMissing} продукта нямат записано съпоставяне. {p.setup?.proposedMappings ? `${nf.format(p.setup.proposedMappings)} са проверени и готови за настройка с бутона по-долу. След настройката ще видите нужните промени и ще можете да синхронизирате.` : 'Проверете проблемите за липсващи или двусмислени идентификатори.'}</p> : null}
             {p?.prerequisites.map(text => <p className="inv-help" key={text}>{text}</p>)}
             {p?.partial && <p className="inv-help">Частичен преглед: само проверените продукти. {p.summary.skipped} проблемни или недопустими реда се пропускат.</p>}
             {latest && <p className="inv-help">Последен запис в Shopify: {latest.totals.updated} обновени · {latest.status === 'complete' ? 'Завършено' : 'Частично'} · {date(latest.finishedAt)}</p>}
             {result && <p className={`inv-notice ${result.stopped ? 'is-error' : ''}`} role="status">{result.updated} записани в Shopify · {result.skipped} пропуснати · {result.errors} грешки · {result.unprocessed} необработени от прегледа. {result.stopped ? 'Спряно; направете нов преглед за останалите.' : 'Приключено; нов преглед показва текущото състояние.'}</p>}
             {p?.canApply && p.thresholdExceeded && <label className="inv-large"><input type="checkbox" checked={large && selected === s.key} disabled={!!busy} onChange={e => { setSelected(s.key); setLarge(e.target.checked); }} />Одобрявам {nf.format(p.summary.changes)} промени (над 40%).</label>}
-            <div className="card-actions"><Button variant="secondary" disabled={!!busy} onClick={() => void inspect(s.key)}>Преглед</Button><Button variant="primary" disabled={!!busy || !p?.canApply || expired(p)} onClick={() => void startVendorSync(s.key)}>Синхронизирай</Button></div>
+            <div className="card-actions"><Button variant="secondary" disabled={!!busy} onClick={() => void inspect(s.key)}>{p ? 'Нов преглед' : 'Преглед'}</Button><Button variant="primary" disabled={!!busy || !p?.canApply || expired(p)} title={syncBlockReason(p, expired(p)) || undefined} onClick={() => void startVendorSync(s.key)}>{p?.canApply && !expired(p) ? `Синхронизирай ${nf.format(p.summary.changes)}` : 'Синхронизирай'}</Button></div>
+            {syncBlockReason(p, expired(p)) ? <p className="inv-sync-hint">{syncBlockReason(p, expired(p))}</p> : null}
             {p?.setup?.batches.length ? <Button variant="primary" size="sm" disabled={!!busy || expired(p) || !!p.setup.prerequisites.length} onClick={() => { setSelected(s.key); setDiscovery(p.setup!); setShowDiscovery(true); setMappingConfirm(true); }}>Настрой {nf.format(p.setup.proposedMappings)} проверени продукта</Button> : null}
-            <div className="inv-card-links"><button disabled={!p || !!busy} onClick={() => { setSelected(s.key); setShowDiscovery(false); setFilter('problems'); setPage(0); }}>Виж проблемите</button><a href="#inventory-history">История</a></div>
+            <div className="inv-card-links"><button disabled={!p || !!busy || !p.rows.some(r => isProblem(r.status))} onClick={() => { setSelected(s.key); setShowDiscovery(false); setShowAllRows(true); setFilter('problems'); setPage(0); window.setTimeout(() => document.getElementById('preview-title')?.scrollIntoView({ behavior: 'smooth' }), 50); }}>{p ? `${nf.format(p.rows.filter(r => isProblem(r.status)).length)} проблема · виж защо →` : 'Виж проблемите'}</button><a href="#inventory-history">История</a></div>
           </article>;
         })}</div>
       </section>

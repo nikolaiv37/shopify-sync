@@ -1,0 +1,334 @@
+<title>Mebelcenter Ops Improvements</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one reading column of proposals, each with a live mockup panel styled like the real dashboard */
+:root {
+  --brand: #c4301c; --brand-strong: #a5271a; --brand-soft: #f6ddd8; --brand-tint: #fdf7f5;
+  --ink: #1f1b1a; --text: #2b2724; --muted: #78706c; --faint: #a29a96;
+  --bg: #f7f5f2; --surface: #ffffff; --surface-2: #faf7f4; --surface-3: #f1ece7;
+  --border: #e8e2dc; --line: #efeae4;
+  --ok-bg: #ecf5ee; --ok-text: #2a6e45; --ok-border: #d1e7d8;
+  --warn-bg: #fbf1de; --warn-text: #7c5100; --warn-border: #efdaa9;
+  --err-bg: #fbeae7; --err-text: #a5271a; --err-border: #f3cec7;
+  --info-bg: #eaf0f7; --info-text: #2c4f7c; --info-border: #cfdcec;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --brand: #e2553f; --brand-strong: #f06a54; --brand-soft: #4a221c; --brand-tint: #2a1b18;
+  --ink: #f3eeea; --text: #e4ddd8; --muted: #a79e99; --faint: #7d746f;
+  --bg: #171412; --surface: #211d1b; --surface-2: #1c1917; --surface-3: #2b2623;
+  --border: #3a3330; --line: #302a27;
+  --ok-bg: #16291e; --ok-text: #8fd3a8; --ok-border: #24432f;
+  --warn-bg: #2e2412; --warn-text: #f0c46c; --warn-border: #4d3b17;
+  --err-bg: #331a16; --err-text: #f39a8b; --err-border: #55261f;
+  --info-bg: #17222f; --info-text: #9dbde3; --info-border: #26384d;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --brand: #e2553f; --brand-strong: #f06a54; --brand-soft: #4a221c; --brand-tint: #2a1b18;
+  --ink: #f3eeea; --text: #e4ddd8; --muted: #a79e99; --faint: #7d746f;
+  --bg: #171412; --surface: #211d1b; --surface-2: #1c1917; --surface-3: #2b2623;
+  --border: #3a3330; --line: #302a27;
+  --ok-bg: #16291e; --ok-text: #8fd3a8; --ok-border: #24432f;
+  --warn-bg: #2e2412; --warn-text: #f0c46c; --warn-border: #4d3b17;
+  --err-bg: #331a16; --err-text: #f39a8b; --err-border: #55261f;
+  --info-bg: #17222f; --info-text: #9dbde3; --info-border: #26384d;
+  color-scheme: dark; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 48px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); color: var(--ink); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(28px, 5vw, 40px); }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); font-weight: 700; }
+header { display: grid; gap: 12px; }
+header p { color: var(--muted); font-size: 17px; }
+section { display: grid; gap: 20px; }
+.lede { color: var(--muted); }
+ul.points { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 72ch; }
+code { font-family: var(--mono); font-size: .9em; background: var(--surface-3); padding: 1px 5px; border-radius: 5px; }
+
+/* fix summary */
+.fix { background: var(--surface); border: 1px solid var(--ok-border); border-radius: 14px; padding: 22px; display: grid; gap: 12px; }
+.fix .tag { justify-self: start; }
+
+/* mockup frame */
+.frame { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--bg); }
+.frame-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface-3); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.frame-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); display: inline-block; }
+.frame-body { padding: 22px; display: grid; gap: 16px; overflow-x: auto; }
+.cap { font-size: 13px; color: var(--muted); }
+
+/* app atoms */
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.btn { font: 600 14px var(--body); border-radius: 10px; padding: 9px 16px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--brand); padding-inline: 6px; }
+.btn:focus-visible { outline: 3px solid var(--brand-soft); outline-offset: 1px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; border: 1px solid; white-space: nowrap; }
+.pill.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+.pill.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+.pill.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+.pill.info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+.pill.neutral { background: var(--surface-3); color: var(--muted); border-color: var(--border); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.cards3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.sup-name { font: 700 20px var(--display); color: var(--ink); }
+.small { font-size: 13px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat b { display: block; font: 700 22px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.bar { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: var(--surface-3); }
+.bar span { display: block; height: 100%; }
+.b-ok { background: var(--ok-text); opacity: .55; }
+.b-ch { background: var(--brand); }
+.b-sk { background: var(--faint); opacity: .6; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hint { font-size: 12px; color: var(--muted); }
+.callout { border-radius: 10px; padding: 10px 14px; font-size: 13px; border: 1px solid; }
+.callout.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+.callout.info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.heat { display: inline-block; min-width: 40px; text-align: center; border-radius: 6px; padding: 2px 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.h0 { background: var(--surface-3); color: var(--faint); }
+.h1 { background: var(--brand-tint); color: var(--brand-strong); }
+.h2 { background: var(--brand-soft); color: var(--brand-strong); }
+.h3 { background: var(--brand); color: #fff; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.step { padding: 12px 14px; display: grid; gap: 2px; border-right: 1px solid var(--line); }
+.step:last-child { border-right: 0; }
+.step b { font-size: 13px; color: var(--ink); } .step span { font-size: 12px; color: var(--muted); }
+.step.done { background: var(--ok-bg); } .step.done b { color: var(--ok-text); }
+.step.now { background: var(--brand-tint); box-shadow: inset 0 -3px 0 var(--brand); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 6px; border-left-width: 4px; }
+.tile.ok { border-left-color: var(--ok-text); } .tile.warn { border-left-color: var(--warn-text); } .tile.err { border-left-color: var(--err-text); }
+.tile b { font: 700 24px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* idea table */
+.ideas { display: grid; gap: 10px; }
+.idea { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.idea h3 { font-size: 16px; }
+.idea p { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+.idea .meta { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.phase { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.phase ol { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+@media (max-width: 560px) {
+  .stepper { grid-template-columns: 1fr; } .step { border-right: 0; border-bottom: 1px solid var(--line); }
+  .idea { grid-template-columns: 1fr; } .idea .meta { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Mebelcenter ops dashboard · Nov 2026</span>
+    <h1>Fixes and next improvements</h1>
+    <p>What was wrong with Missing Products, what changed, and a set of UI, UX and logic proposals for Inventory Sync, Missing Products and the home dashboard, each with a mockup in the app's own style.</p>
+  </header>
+
+  <section>
+    <span class="eyebrow">Already done</span>
+    <h2>Why Missing Products showed “no supplier feed”</h2>
+    <div class="fix">
+      <span class="pill ok tag"><span class="dot"></span>Fixed in this change</span>
+      <p>Inventory Sync downloads each supplier feed live from the env URLs (<code>MEGAPAP_FEED_URL</code>, <code>B2BMARKT_MAIN_URL</code>, <code>B2BMARKT_SYMETRON_*_URL</code>). Missing Products and Промяна на SKU only read local XML files from the repo root. Those files are gitignored, so they never reach Vercel. Every supplier showed as unavailable there. Locally the XMLs were months old, so they no longer matched the store after the SKU migration.</p>
+      <ul class="points">
+        <li>New shared loader <code>lib/suppliers/shared/feed-source.js</code>: live URL first, local XML only as a dev fallback. 5-minute cache, and one download shared by parallel requests.</li>
+        <li>Missing Products and the SKU page both use it, so they now compare against today's <code>&lt;sku&gt;</code> / <code>&lt;ItemCode&gt;</code>.</li>
+        <li>Matching still checks the new SKU first and then the legacy code (<code>model</code> / <code>ProductCode</code>), so both migrated and unmigrated products are found.</li>
+        <li><code>config/**</code> (category maps and labels) is now bundled into the Vercel function.</li>
+        <li>If a feed is still missing, the warning now names the env variable to set.</li>
+      </ul>
+      <p class="small">Checked live: all 3 feeds load from their URLs. Megapap › Coffee tables: 157 in the feed, 131 already in Shopify, 26 missing.</p>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Proposal 1 · Наличности</span>
+    <h2>Inventory Sync: make the next step obvious</h2>
+    <p class="lede">Right now all three cards say “Нужен преглед” with dashes everywhere, and the pale “Синхронизирай” button looks broken instead of “locked until you preview”. Preview is read-only, so it can run automatically, and every card can say what to do next.</p>
+    <ul class="points">
+      <li>A <b>“Прегледай всички”</b> button at the top, or an automatic preview when the page opens. Previews are read-only and signed for 30 minutes.</li>
+      <li>One stacked bar per card shows the split between up to date, changes and skipped. It reads faster than three dashes.</li>
+      <li><b>Staleness</b>: Symetron was last synced on 11 Oct. Anything older than 7 days gets a warning pill.</li>
+      <li>Disabled buttons say why: “Първо направете преглед”. “Виж проблемите” shows a count and is styled as a link.</li>
+      <li>Replace the plain “1 · Преглед 2 · Синхронизирай” line with a real stepper that shows progress.</li>
+    </ul>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i>&nbsp;Наличности · mockup</div>
+      <div class="frame-body">
+        <div class="row between">
+          <div class="stepper" style="flex:1;min-width:260px">
+            <div class="step done"><b>✓ Преглед</b><span>преди 2 мин · 3 от 3</span></div>
+            <div class="step now"><b>Синхронизиране</b><span>132 промени чакат</span></div>
+            <div class="step"><b>Готово</b><span>отчет и история</span></div>
+          </div>
+          <button class="btn">Прегледай всички</button>
+        </div>
+        <div class="cards3">
+          <div class="card" style="border-color:var(--brand)">
+            <div class="row between"><span class="sup-name">MegaPap</span><span class="pill warn"><span class="dot"></span>48 промени</span></div>
+            <div class="bar"><span class="b-ok" style="width:90%"></span><span class="b-ch" style="width:2%"></span><span class="b-sk" style="width:8%"></span></div>
+            <div class="stats">
+              <div class="stat"><b>2 119</b><span>актуални</span></div>
+              <div class="stat"><b style="color:var(--brand)">48</b><span>промени</span></div>
+              <div class="stat"><b>176</b><span>пропуснати</span></div>
+            </div>
+            <dl class="kv"><dt>Идентичности</dt><dd>✓ 2 167 потвърдени</dd><dt>Последен синхрон</dt><dd>12 ное, 19:36</dd></dl>
+            <div class="row"><button class="btn">Детайли</button><button class="btn primary" style="flex:1">Синхронизирай 48</button></div>
+            <button class="btn ghost" style="justify-self:start">176 пропуснати · виж защо →</button>
+          </div>
+          <div class="card">
+            <div class="row between"><span class="sup-name">B2BMarkt</span><span class="pill ok"><span class="dot"></span>Актуално</span></div>
+            <div class="bar"><span class="b-ok" style="width:96%"></span><span class="b-sk" style="width:4%"></span></div>
+            <div class="stats">
+              <div class="stat"><b>3 703</b><span>актуални</span></div>
+              <div class="stat"><b>0</b><span>промени</span></div>
+              <div class="stat"><b>141</b><span>пропуснати</span></div>
+            </div>
+            <dl class="kv"><dt>Идентичности</dt><dd>✓ 3 703 потвърдени</dd><dt>Последен синхрон</dt><dd>12 ное, 20:04</dd></dl>
+            <div class="row"><button class="btn">Детайли</button><button class="btn" style="flex:1;color:var(--faint)" disabled>Няма какво да се синхронизира</button></div>
+          </div>
+          <div class="card">
+            <div class="row between"><span class="sup-name">Symetron</span><span class="pill err"><span class="dot"></span>48 дни без синхрон</span></div>
+            <div class="bar"><span class="b-ok" style="width:58%"></span><span class="b-ch" style="width:21%"></span><span class="b-sk" style="width:21%"></span></div>
+            <div class="stats">
+              <div class="stat"><b>233</b><span>актуални</span></div>
+              <div class="stat"><b style="color:var(--brand)">84</b><span>промени</span></div>
+              <div class="stat"><b>88</b><span>пропуснати</span></div>
+            </div>
+            <dl class="kv"><dt>Идентичности</dt><dd style="color:var(--warn-text)">12 чакат одобрение</dd><dt>Последен синхрон</dt><dd>11 окт, 13:13</dd></dl>
+            <div class="row"><button class="btn">Детайли</button><button class="btn primary" style="flex:1">Синхронизирай 84</button></div>
+          </div>
+        </div>
+        <p class="cap">Example numbers. The bar shows up to date (green), changes (red) and skipped (grey). The staleness pill turns red after 30 days.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Proposal 2 · Липсващи продукти</span>
+    <h2>Missing Products: scan a whole supplier, not one category</h2>
+    <p class="lede">The current flow is supplier → category → scan → review, so finding where new products are means checking categories one by one. The Shopify variant index (about 11.5k variants) is the slow part, and it is the same for every category. Load it once and compare every category in the same pass.</p>
+    <ul class="points">
+      <li>A <b>feed chip</b> next to the supplier: “Live фийд · зареден преди 2 мин · 3 615 продукта”. You can see where the data comes from.</li>
+      <li>An <b>overview table</b> with every category and its missing count, sorted by most missing. Clicking a row opens today's product review.</li>
+      <li>Remove the empty “Изберете доставчик и категория” card. The overview fills that space.</li>
+      <li>Show <b>why a product counts as present</b>: matched by new SKU, legacy SKU or barcode. A legacy-SKU match links to Промяна на SKU.</li>
+    </ul>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i>&nbsp;Липсващи продукти · mockup</div>
+      <div class="frame-body">
+        <div class="row between">
+          <div class="row"><span class="sup-name">Megapap</span><span class="pill info"><span class="dot"></span>Live фийд · преди 2 мин · 3 615 продукта</span></div>
+          <div class="row"><button class="btn">B2BMarkt</button><button class="btn">Symetron</button><button class="btn primary">Провери всички категории</button></div>
+        </div>
+        <div class="tiles">
+          <div class="tile warn"><span class="small">Липсват в Shopify</span><b>214</b><span class="hint">в 23 от 67 категории</span></div>
+          <div class="tile ok"><span class="small">Вече в Shopify</span><b>3 327</b><span class="hint">3 102 по нов SKU · 225 по стар</span></div>
+          <div class="tile err"><span class="small">Блокирани</span><b>74</b><span class="hint">без цена или заглавие</span></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Категория</th><th class="num">Във фийда</th><th class="num">В Shopify</th><th class="num">Липсват</th><th>С наличност</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>Офис столове <span class="small">· Office chairs</span></td><td class="num">412</td><td class="num">351</td><td class="num"><span class="heat h3">61</span></td><td>44 в наличност</td><td><button class="btn ghost">Прегледай →</button></td></tr>
+              <tr><td>Холни маси <span class="small">· Coffee tables</span></td><td class="num">157</td><td class="num">131</td><td class="num"><span class="heat h2">26</span></td><td>19 в наличност</td><td><button class="btn ghost">Прегледай →</button></td></tr>
+              <tr><td>Гардероби <span class="small">· Wardrobes</span></td><td class="num">96</td><td class="num">87</td><td class="num"><span class="heat h1">9</span></td><td>3 в наличност</td><td><button class="btn ghost">Прегледай →</button></td></tr>
+              <tr><td>Трапезни столове <span class="small">· Dining chairs</span></td><td class="num">380</td><td class="num">380</td><td class="num"><span class="heat h0">0</span></td><td class="small">—</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap">Example numbers except Coffee tables (157 / 131 / 26), which comes from the live check after the fix.</p>
+      </div>
+    </div>
+
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i>&nbsp;Product drawer · why it matched</div>
+      <div class="frame-body">
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Продукт</th><th>SKU във фийда</th><th>Намерен в Shopify по</th><th>Действие</th></tr></thead>
+            <tbody>
+              <tr><td>Холна маса Oslo</td><td class="mono">MP-11873</td><td><span class="pill ok">нов SKU</span></td><td class="small">—</td></tr>
+              <tr><td>Холна маса Bergen</td><td class="mono">MP-11874</td><td><span class="pill warn">стар SKU · 0102-114</span></td><td><button class="btn ghost">Към Промяна на SKU →</button></td></tr>
+              <tr><td>Холна маса Lund</td><td class="mono">MP-11902</td><td><span class="pill info">баркод · 5205…</span></td><td class="small">проверете ръчно</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap">This shows how far the SKU migration has gone, from the page where people actually notice it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Proposal 3 · Табло</span>
+    <h2>Home: one health strip per supplier</h2>
+    <p class="lede">The home page should answer “is anything wrong today?” before anyone opens a tool. One row per supplier, built from data the pages already compute.</p>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i>&nbsp;Табло · mockup</div>
+      <div class="frame-body">
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Доставчик</th><th>Фийд</th><th>Наличности</th><th>Нови продукти</th><th>SKU миграция</th><th>Цени</th></tr></thead>
+            <tbody>
+              <tr><td><b>MegaPap</b></td><td><span class="pill ok">live · 2 мин</span></td><td><span class="pill ok">16 дни</span></td><td><span class="pill warn">214 липсват</span></td><td><span class="pill warn">225 стари</span></td><td><span class="pill ok">актуални</span></td></tr>
+              <tr><td><b>B2BMarkt</b></td><td><span class="pill ok">live · 2 мин</span></td><td><span class="pill ok">16 дни</span></td><td><span class="pill warn">57 липсват</span></td><td><span class="pill ok">завършена</span></td><td><span class="pill warn">31 разлики</span></td></tr>
+              <tr><td><b>Symetron</b></td><td><span class="pill ok">live · 2 мин</span></td><td><span class="pill err">48 дни</span></td><td><span class="pill neutral">не е проверено</span></td><td><span class="pill ok">завършена</span></td><td><span class="pill neutral">—</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap">Each pill links to the page that fixes it. Example values.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Logic and reliability</span>
+    <h2>Behind-the-scenes ideas</h2>
+    <div class="ideas">
+      <div class="idea"><h3>Use the inventory identity registry for missing-product matching</h3><div class="meta"><span class="pill ok">high value</span><span class="pill neutral">medium</span></div>
+        <p>Inventory V2 already stores a verified <code>supplier_identity</code> metafield per variant. Missing Products still guesses from SKU and barcode. Checking the registry first would make both pages agree, and a later SKU change could no longer turn existing products into “missing”.</p></div>
+      <div class="idea"><h3>Only match within the supplier's vendor</h3><div class="meta"><span class="pill ok">high value</span><span class="pill neutral">small</span></div>
+        <p>Missing Products matches SKU and barcode across all vendors. The SKU engine and the identity discovery both filter by vendor (Mebelcenter / Europe). The same filter here prevents false “already in Shopify” results from another supplier's code.</p></div>
+      <div class="idea"><h3>Reverse report: in Shopify but gone from the feed</h3><div class="meta"><span class="pill ok">high value</span><span class="pill neutral">medium</span></div>
+        <p>Products the supplier dropped stay active with old stock. List them per supplier with “set to draft” or “set stock 0” as a reviewed, batched action, the same way Наличности works.</p></div>
+      <div class="idea"><h3>Cache the Shopify variant index for a few minutes</h3><div class="meta"><span class="pill warn">speed</span><span class="pill neutral">small</span></div>
+        <p>Every scan, export and SKU preview pages through about 11.5k variants. A 2–5 minute cache, cleared after any write from the dashboard, makes repeat scans near-instant and makes “scan all categories” practical.</p></div>
+      <div class="idea"><h3>Scheduled read-only preview with a morning summary</h3><div class="meta"><span class="pill warn">ops</span><span class="pill neutral">medium</span></div>
+        <p>A daily Vercel cron runs the read-only previews and stores the counts, so the home strip is filled before anyone logs in. The sync itself stays manual and signed.</p></div>
+      <div class="idea"><h3>Feed health checks</h3><div class="meta"><span class="pill warn">safety</span><span class="pill neutral">small</span></div>
+        <p>Compare each download with the previous one. If the product count drops by more than 20%, or most quantities become 0, block sync and show why. This protects against a half-broken supplier feed zeroing out the store.</p></div>
+      <div class="idea"><h3>Move the B2BMarkt download off the request path</h3><div class="meta"><span class="pill neutral">later</span><span class="pill neutral">medium</span></div>
+        <p>The main B2BMarkt feed is about 58 MB and took 8.5 seconds in the live check. Storing a parsed snapshot (Vercel Blob or Supabase, which the B2BCenter sync already uses) keeps cold starts fast and lets every page read the same snapshot.</p></div>
+      <div class="idea"><h3>Confirm the Symetron price multiplier</h3><div class="meta"><span class="pill err">business</span><span class="pill neutral">tiny</span></div>
+        <p>The Symetron adapter still uses B2BMarkt's ×3.1 as a placeholder. The CSV export should show a warning until the business confirms the real markup.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Suggested order</span>
+    <h2>Steps</h2>
+    <div class="roadmap">
+      <div class="phase"><span class="pill ok" style="justify-self:start">Now</span><h3>Quick wins</h3><ol><li>Deploy this fix and check Missing Products on Vercel</li><li>Vendor-scoped matching</li><li>Match-reason pills in results</li><li>Reasons on disabled buttons, staleness pill</li></ol></div>
+      <div class="phase"><span class="pill warn" style="justify-self:start">Next</span><h3>Workflow</h3><ol><li>Variant index cache</li><li>“Scan all categories” overview</li><li>“Прегледай всички” + stacked bars</li><li>Feed health checks</li></ol></div>
+      <div class="phase"><span class="pill info" style="justify-self:start">Later</span><h3>Foundations</h3><ol><li>Identity registry as the single source of matching</li><li>Reverse “gone from feed” report</li><li>Scheduled preview + home health strip</li><li>Stored feed snapshots</li></ol></div>
+    </div>
+  </section>
+</div>

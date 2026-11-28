@@ -5,10 +5,19 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "public/**"
+      "includeFiles": "{public,config}/**"
     }
   },
   "routes": [
-    { "src": "/(.*)", "dest": "api/index.js" }
+    {
+      "src": "/(.*)",
+      "dest": "api/index.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/health",
+      "schedule": "0 5 * * *"
+    }
   ]
 }

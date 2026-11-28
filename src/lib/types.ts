@@ -54,6 +54,8 @@ export type RecentRun = {
   finishedAt: string | null;
 };
 
+export type SupplierCategoryList = { supplier: SupplierKey; feed?: FeedInfo | null; categories: SupplierCategory[] };
+
 export type SupplierCategory = {
   id: string;
   name: string;
@@ -73,6 +75,8 @@ export type MissingSupplier = {
   name: string;
   vendor: string;
   available: boolean;
+  feedSource?: 'url' | 'file' | null;
+  unavailableReason?: string | null;
   priceMultiplier: number | null;
 };
 
@@ -294,7 +298,11 @@ export type MissingProductsScanResult = {
     invalid: number;
     duplicateCodes: number;
     shopifyVariants: number;
+    otherVendor?: number;
+    matchBreakdown?: Partial<Record<MatchKind, number>>;
   };
+  feed?: FeedInfo | null;
+  reviewMatches?: MatchReviewRow[];
   missingProducts: MissingProductRow[];
   warnings: string[];
   durationMs: number;
@@ -311,6 +319,7 @@ export type InventoryPreview = {
   version: string; runId: string; supplier: SupplierKey; generatedAt: string; expiresAt: string;
   location: { id: string; name: string }; mappingReady: boolean; mappingMissing: number; canApply: boolean; partial?: boolean;
   changePercent: number; thresholdExceeded: boolean; prerequisites: string[]; batches: string[]; rows: InventoryRow[];
+  feedHealth?: { productCount: number; zeroShare: number; blocked: boolean };
   summary: { feedRows: number; validRows: number; matched: number; unmatched: number; conflicts: number; invalidQuantities: number; changes: number; alreadyCorrect: number; skipped: number; errors: number };
 };
 export type InventoryBatchResult = {
@@ -328,3 +337,52 @@ export type IdentityDiscovery = {
   summary: Record<SupplierKey, { total: number; verified: number; unmatched: number; insufficient: number; conflicts: number; overlaps: number }>;
   rows: Array<{ rowId: string; supplier: SupplierKey; supplierProductId: string; itemCode: string; title: string; shopifyTitle?: string; currentSku?: string; currentQuantity: number | null; quantity: number | null; delta: null; variantId: string | null; status: string; reason: string; owner?: SupplierKey; overlap?: boolean }>;
 };
+
+export type MatchKind = 'identity' | 'sku' | 'legacy-sku' | 'barcode';
+
+export type FeedInfo = { source: 'url' | 'file'; sourceLabel: string; snapshotAt: string; productCount: number };
+
+export type MatchReviewRow = {
+  id: string; supplierSku: string; title: string; matchKind: MatchKind; matchReason: string; otherVendor: boolean;
+  shopifySku: string; shopifyTitle: string; shopifyVendor: string; shopifyProductId: string;
+};
+
+export type OverviewCategory = {
+  id: string; name: string; displayName: string; originalName: string; parentPath: string; scannable: boolean;
+  total: number; present: number; missing: number; missingInStock: number; otherVendor: number; invalid: number;
+};
+
+export type MissingOverview = {
+  supplier: SupplierKey; supplierName: string; feed: FeedInfo | null; generatedAt: string; durationMs: number;
+  totals: {
+    supplierProducts: number; alreadyInShopify: number; missing: number; missingInStock: number; blocked: number; invalid: number;
+    otherVendor: number; matchBreakdown: Partial<Record<MatchKind, number>>; categoriesWithMissing: number; categories: number; shopifyVariants: number;
+  };
+  categories: OverviewCategory[];
+};
+
+export type GoneProduct = {
+  productId: string; title: string; handle: string | null; status: string; variants: number; goneVariants: number;
+  skus: string[]; reasons: Array<'identity-gone' | 'no-feed-match' | 'no-identifiers'>; suppliers: SupplierKey[];
+};
+
+export type GoneReport = {
+  supplier: SupplierKey; vendor: string; vendorProducts: number; active: number; products: GoneProduct[];
+  feedsChecked: Array<{ key: SupplierKey; name: string; productCount: number; snapshotAt: string }>;
+  blocked: boolean; blockedReason: string | null; generatedAt: string;
+};
+
+export type GoneDraftResult = {
+  results: Array<{ productId: string; status: 'success' | 'skipped' | 'failed'; reason?: string; title?: string }>;
+  counts: { drafted: number; skipped: number; failed: number };
+};
+
+type HealthSection<T> = ({ ok: true } & T) | { ok: false; error: string };
+export type SupplierHealth = {
+  key: SupplierKey; name: string; vendor: string;
+  feed: HealthSection<{ source: 'url' | 'file'; snapshotAt: string; productCount: number; zeroShare: number }>;
+  inventory: { ok: true; lastSuccessAt: string | null; lastRunAt: string | null; lastRunStatus: string | null; daysSinceSync: number | null; stale: boolean };
+  missing: HealthSection<{ missing: number; missingInStock: number; otherVendor: number; categoriesWithMissing: number }>;
+  sku: HealthSection<{ toChange: number; conflicts: number; alreadyChanged: number }>;
+};
+export type HealthSnapshot = { version: number; generatedAt: string; durationMs: number; staleSyncDays: number; suppliers: Record<SupplierKey, SupplierHealth> };

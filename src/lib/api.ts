@@ -12,7 +12,11 @@ import type {
   SkuMigrationPreview,
   SkuSupplierInfo,
   StatusResponse,
-  SupplierCategory,
+  SupplierCategoryList,
+  MissingOverview,
+  GoneReport,
+  GoneDraftResult,
+  HealthSnapshot,
   SupplierKey,
   SyncTarget,
 } from './types';
@@ -94,7 +98,7 @@ export async function getMissingSuppliers() {
 export async function getMissingCategories(supplier: SupplierKey) {
   const params = new URLSearchParams({ supplier });
   const res = await fetch(`/api/missing-products/categories?${params}`, { credentials: 'same-origin' });
-  return parseResponse<{ supplier: SupplierKey; categories: SupplierCategory[] }>(res);
+  return parseResponse<SupplierCategoryList>(res);
 }
 
 export async function scanMissingProducts(supplier: SupplierKey, categoryId: string) {
@@ -138,6 +142,26 @@ export async function exportMissingProducts(supplier: SupplierKey, categoryId: s
     summary: parseExportSummary(res.headers.get('X-Mebelcenter-Export-Summary')),
   };
 }
+
+async function postJson<T>(path: string, payload: object) {
+  const res = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return parseResponse<T>(res);
+}
+
+export const getMissingOverview = (supplier: SupplierKey) => postJson<MissingOverview>('/api/missing-products/overview', { supplier });
+export const getGoneFromFeed = (supplier: SupplierKey, fresh = false) => postJson<GoneReport>('/api/missing-products/gone', { supplier, fresh });
+export const draftGoneProducts = (supplier: SupplierKey, productIds: string[]) =>
+  postJson<GoneDraftResult>('/api/missing-products/gone/draft', { supplier, productIds, confirm: true });
+
+export async function getHealth() {
+  return parseResponse<{ snapshot: HealthSnapshot | null }>(await fetch('/api/health', { credentials: 'same-origin' }));
+}
+export const refreshHealth = () => postJson<{ snapshot: HealthSnapshot }>('/api/health/refresh', {});
 
 // ---------- Prices ----------
 
