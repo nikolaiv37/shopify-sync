@@ -1,39 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { Button } from '../components/ui/Buttons';
-import { Select } from '../components/ui/Select';
+import { Progress } from '../components/feedback/Progress';
+import { Pill } from '../components/feedback/StatusBadge';
+import { AlertIcon, ArrowRightIcon, CheckIcon, LayersIcon, RefreshIcon, SearchIcon } from '../components/ui/Icons';
 import { SKU_API_VERSION, applySkuBatch, getSkuSuppliers, previewSkuMigration, type SkuApplyItem } from '../lib/api';
+import { fmt, shortDate } from '../lib/format';
 import type { SkuApplyResult, SkuMigrationRow, SkuMigrationStatus, SkuSupplierInfo, SupplierKey } from '../lib/types';
 
-const nf = new Intl.NumberFormat('bg-BG');
-const fmt = (value: unknown) => nf.format(Number(value) || 0);
-
-const statusText: Record<SkuMigrationStatus, string> = {
-  change: 'За промяна',
-  already: 'Вече променен',
-  unmatched: 'Без съвпадение',
-  conflict: 'Проблем',
+const statusPill: Record<SkuMigrationStatus, { tone: 'brand' | 'ok' | 'neutral' | 'err'; label: string }> = {
+  change: { tone: 'brand', label: 'За смяна' },
+  already: { tone: 'ok', label: 'Сменен' },
+  unmatched: { tone: 'neutral', label: 'Не е в Shopify' },
+  conflict: { tone: 'err', label: 'Проблем' },
 };
-
 const reasonText: Record<string, string> = {
-  'duplicate-feed-old-sku': 'Дублиран стар SKU във feed-а',
-  'duplicate-shopify-old-sku': 'Дублиран стар SKU в Shopify',
-  'vendor-mismatch': 'SKU принадлежи на друг Shopify vendor',
-  'not-in-shopify': 'Старият и новият SKU не са намерени в Shopify',
-  'feed-mapping-changed': 'Feed mapping-ът е променен след прегледа',
-  'variant-missing': 'Вариантът вече не съществува',
-  'sku-changed-after-preview': 'SKU е променен след прегледа',
+  'duplicate-feed-old-sku': 'Старият код се повтаря във фийда',
+  'duplicate-shopify-old-sku': 'Старият код е на няколко продукта в Shopify',
+  'vendor-mismatch': 'Кодът е на продукт от друг vendor',
+  'not-in-shopify': 'Нито старият, нито новият код са в Shopify',
+  'feed-mapping-changed': 'Фийдът е сменен след прегледа',
+  'variant-missing': 'Продуктът вече не съществува',
+  'sku-changed-after-preview': 'SKU е сменен междувременно',
 };
-
-type Filter = 'change' | 'all' | 'already' | 'problem';
+type Filter = 'change' | 'already' | 'problem' | 'all';
+type Preview = Awaited<ReturnType<typeof previewSkuMigration>>;
 
 export function SkuMigrationPage() {
   const [suppliers, setSuppliers] = useState<SkuSupplierInfo[]>([]);
   const [supplierKey, setSupplierKey] = useState<SupplierKey | ''>('');
-  const [loadingSuppliers, setLoadingSuppliers] = useState(true);
-  const [apiCompatible, setApiCompatible] = useState(false);
-  const [preview, setPreview] = useState<Awaited<ReturnType<typeof previewSkuMigration>> | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [apiOk, setApiOk] = useState(false);
+  const [previews, setPreviews] = useState<Partial<Record<SupplierKey, Preview>>>({});
+  const [loading, setLoading] = useState<SupplierKey | null>(null);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [filter, setFilter] = useState<Filter>('change');
   const [search, setSearch] = useState('');
@@ -41,278 +39,221 @@ export function SkuMigrationPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [processed, setProcessed] = useState(0);
-  const [activeBatch, setActiveBatch] = useState({ current: 0, total: 0 });
+  const [applyTotal, setApplyTotal] = useState(0);
   const [results, setResults] = useState<SkuApplyResult[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     getSkuSuppliers()
       .then(({ apiVersion, suppliers: items }) => {
-        if (apiVersion !== SKU_API_VERSION) {
-          throw new Error('SKU страницата е по-нова от работещия API сървър. Спрете всички стари процеси, стартирайте npm run dev отново и направете hard refresh.');
-        }
-        setApiCompatible(true);
+        if (apiVersion !== SKU_API_VERSION) throw new Error('Страницата е по-нова от сървъра. Презаредете след малко (нов deploy).');
+        setApiOk(true);
         setSuppliers(items);
-        setSupplierKey(items[0]?.key || '');
+        const wanted = new URLSearchParams(window.location.search).get('supplier');
+        const first = (items.find((s) => s.key === wanted) || items[0])?.key || '';
+        setSupplierKey(first);
+        if (first) void load(first);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Доставчиците не се заредиха.'))
-      .finally(() => setLoadingSuppliers(false));
+      .catch((err) => setError(err instanceof Error ? err.message : 'Доставчиците не се заредиха.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const supplier = suppliers.find((item) => item.key === supplierKey) || null;
-
-  function resetReview() {
-    setPreview(null);
-    setSelected(new Set());
-    setResults([]);
-    setProcessed(0);
-    setActiveBatch({ current: 0, total: 0 });
-    setFilter('change');
-    setSearch('');
-    setPage(1);
-    setError('');
-  }
-
-  function changeSupplier(key: SupplierKey) {
-    setSupplierKey(key);
-    resetReview();
-  }
-
-  async function runPreview() {
-    if (!supplierKey) return;
-    setPreviewing(true);
-    resetReview();
+  async function load(key: SupplierKey) {
+    setLoading(key); setError('');
     try {
-      const data = await previewSkuMigration(supplierKey);
-      setPreview(data);
-      setSelected(new Set(data.rows.filter((row) => row.selectable && row.variantId).map((row) => row.variantId as string)));
+      const data = await previewSkuMigration(key);
+      setPreviews((prev) => ({ ...prev, [key]: data }));
+      if (key === supplierKey || !supplierKey) setSelected(new Set(data.rows.filter((r) => r.selectable && r.variantId).map((r) => r.variantId as string)));
+      return data;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Прегледът не бе изпълнен.');
+      return null;
     } finally {
-      setPreviewing(false);
+      setLoading(null);
     }
   }
 
-  const changeRows = useMemo(() => (preview?.rows || []).filter((row) => row.selectable && row.variantId), [preview]);
-  const visibleRows = useMemo(() => {
+  function pick(key: SupplierKey) {
+    setSupplierKey(key); setResults([]); setFilter('change'); setSearch(''); setPage(1); setError('');
+    const p = previews[key];
+    if (p) setSelected(new Set(p.rows.filter((r) => r.selectable && r.variantId).map((r) => r.variantId as string)));
+    else { setSelected(new Set()); void load(key).then((data) => data && setSelected(new Set(data.rows.filter((r) => r.selectable && r.variantId).map((r) => r.variantId as string)))); }
+  }
+
+  const supplier = suppliers.find((s) => s.key === supplierKey) || null;
+  const preview = supplierKey ? previews[supplierKey] : undefined;
+  const changeRows = useMemo(() => (preview?.rows || []).filter((r) => r.selectable && r.variantId), [preview]);
+  const visible = useMemo(() => {
     let rows = preview?.rows || [];
-    if (filter === 'change') rows = rows.filter((row) => row.status === 'change');
-    else if (filter === 'already') rows = rows.filter((row) => row.status === 'already');
-    else if (filter === 'problem') rows = rows.filter((row) => row.status === 'conflict' || row.status === 'unmatched');
-    const query = search.trim().toLocaleLowerCase();
-    if (query) rows = rows.filter((row) => [row.oldSku, row.newSku, row.title, row.shopifyTitle].some((value) => String(value || '').toLocaleLowerCase().includes(query)));
-    return rows;
-  }, [filter, preview, search]);
-  const pageSize = 100;
-  const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const pageRows = visibleRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    if (filter === 'change') rows = rows.filter((r) => r.status === 'change');
+    else if (filter === 'already') rows = rows.filter((r) => r.status === 'already');
+    else if (filter === 'problem') rows = rows.filter((r) => r.status === 'conflict' || r.status === 'unmatched');
+    const q = search.trim().toLocaleLowerCase();
+    return q ? rows.filter((r) => [r.oldSku, r.newSku, r.title, r.shopifyTitle].some((v) => String(v || '').toLocaleLowerCase().includes(q))) : rows;
+  }, [preview, filter, search]);
+  const PAGE = 50;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE));
+  const current = Math.min(page, totalPages);
+  const pageRows = visible.slice((current - 1) * PAGE, current * PAGE);
+  const s = preview?.summary;
+  const done = s ? s.alreadyChanged : 0;
+  const totalMigratable = s ? s.alreadyChanged + s.toChange : 0;
+  const percent = totalMigratable ? Math.round((done / totalMigratable) * 100) : 0;
 
   function toggle(row: SkuMigrationRow) {
     if (!row.selectable || !row.variantId) return;
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(row.variantId as string)) next.delete(row.variantId as string);
-      else next.add(row.variantId as string);
-      return next;
-    });
+    setSelected((cur) => { const n = new Set(cur); if (n.has(row.variantId!)) n.delete(row.variantId!); else n.add(row.variantId!); return n; });
   }
 
-  async function applySelected() {
+  async function apply() {
     if (!supplierKey || !supplier) return;
-    const items: SkuApplyItem[] = changeRows
-      .filter((row) => selected.has(row.variantId as string))
-      .map((row) => ({ variantId: row.variantId as string, oldSku: row.oldSku, newSku: row.newSku }));
+    const items: SkuApplyItem[] = changeRows.filter((r) => selected.has(r.variantId as string)).map((r) => ({ variantId: r.variantId as string, oldSku: r.oldSku, newSku: r.newSku }));
     if (!items.length) return;
-
-    setConfirmOpen(false);
-    setApplying(true);
-    setProcessed(0);
-    setResults([]);
-    setError('');
+    setConfirmOpen(false); setApplying(true); setProcessed(0); setApplyTotal(items.length); setResults([]); setError('');
     const collected: SkuApplyResult[] = [];
-    const batchSize = supplier.batchSize || 50;
-    const totalBatches = Math.ceil(items.length / batchSize);
-    setActiveBatch({ current: 1, total: totalBatches });
-    for (let index = 0; index < items.length; index += batchSize) {
-      const batch = items.slice(index, index + batchSize);
-      setActiveBatch({ current: Math.floor(index / batchSize) + 1, total: totalBatches });
+    const size = supplier.batchSize || 50;
+    for (let i = 0; i < items.length; i += size) {
+      const batch = items.slice(i, i + size);
       try {
-        const response = await applySkuBatch(supplierKey, batch);
-        collected.push(...response.results);
+        collected.push(...(await applySkuBatch(supplierKey, batch)).results);
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Грешка при заявката.';
         collected.push(...batch.map((item) => ({ ...item, status: 'failed' as const, error: message })));
-        setError(`Партида ${Math.floor(index / batchSize) + 1} бе прекратена: ${message}`);
-        setProcessed(Math.min(index + batch.length, items.length));
-        setResults([...collected]);
+        setError(`Спряно: ${message}`);
+        setProcessed(Math.min(i + batch.length, items.length)); setResults([...collected]);
         break;
       }
-      setProcessed(Math.min(index + batch.length, items.length));
-      setResults([...collected]);
+      setProcessed(Math.min(i + batch.length, items.length)); setResults([...collected]);
     }
     setApplying(false);
+    await load(supplierKey);
   }
 
-  const succeeded = results.filter((item) => item.status === 'success' || item.status === 'already').length;
-  const failed = results.length - succeeded;
-  const failedResults = results.filter((item) => item.status !== 'success' && item.status !== 'already');
-  const applyTotal = changeRows.filter((row) => selected.has(row.variantId as string)).length;
+  const succeeded = results.filter((r) => r.status === 'success' || r.status === 'already').length;
+  const failedResults = results.filter((r) => r.status !== 'success' && r.status !== 'already');
 
   return (
     <DashboardLayout
       active="sku"
-      eyebrow="Операции"
       title="Промяна на SKU"
-      subtitle="Мигрирайте Shopify SKU към одобреното поле от XML feed-а, по един доставчик и след задължителен преглед."
-      wide
+      subtitle="Еднократна смяна на старите кодове в Shopify към новия идентификатор от фийда"
+      actions={<Button variant="secondary" icon={<RefreshIcon />} disabled={!apiOk || !supplierKey || !!loading || applying} onClick={() => supplierKey && void load(supplierKey)}>Провери отново</Button>}
     >
-      <section className="panel sku-workflow">
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">Настройка</p>
-            <h2>Изберете доставчик</h2>
-          </div>
-          <span className="mode-pill preview">Първо преглед</span>
+      <div className="supplier-bar">
+        <div className="seg" role="tablist" aria-label="Доставчик">
+          {suppliers.map((item) => {
+            const p = previews[item.key];
+            return (
+              <button key={item.key} type="button" className={`seg-item${supplierKey === item.key ? ' active' : ''}`} disabled={applying} onClick={() => pick(item.key)}>
+                {item.name}{p ? <span className="seg-count">{p.summary.toChange ? fmt(p.summary.toChange) : '✓'}</span> : null}
+              </button>
+            );
+          })}
         </div>
-        <div className="form-grid">
-          <div className="field">
-            <span>Доставчик</span>
-            <Select<SupplierKey>
-              value={supplierKey}
-              options={suppliers.map((item) => ({ value: item.key, label: item.name, description: item.vendor }))}
-              loading={loadingSuppliers}
-              ariaLabel="Доставчик за SKU миграция"
-              onChange={changeSupplier}
-            />
+        {preview ? <span className="muted" style={{ fontSize: 12.5 }}>Проверено {shortDate(preview.generatedAt)} · {fmt(preview.shopifyVariantsScanned)} продукта в Shopify</span> : null}
+      </div>
+      {error ? <div className="notice is-error"><AlertIcon />{error}</div> : null}
+
+      <section className="card card-pad">
+        <div className="row-between" style={{ gap: 24 }}>
+          <div className="row" style={{ gap: 18 }}>
+            <div className="progress-ring" style={{ ['--p' as string]: percent }}><span>{s ? `${percent}%` : '—'}</span></div>
+            <div>
+              <h2>{!s ? 'Проверява се…' : s.toChange ? `${fmt(s.toChange)} продукта още са със стар SKU` : 'Миграцията е завършена'}</h2>
+              <p className="muted" style={{ fontSize: 13, marginTop: 3 }}>{s ? `${fmt(s.alreadyChanged)} сменени · ${fmt(s.unmatched)} не са в Shopify · ${fmt(s.conflicts)} проблема` : 'Сравняват се кодовете във фийда с Shopify…'}</p>
+            </div>
           </div>
-          <div className="sku-mapping-card">
-            <span className="sku-map-field">&lt;{supplier?.oldField || '—'}&gt;</span>
-            <span className="sku-map-arrow" aria-hidden="true">→</span>
-            <span className="sku-map-field is-target">&lt;{supplier?.newField || '—'}&gt;</span>
+          <div className="mapping-visual">
+            <div className="map-field"><small>Стар SKU (фийд поле)</small><code>{supplier?.oldField || '—'}</code></div>
+            <ArrowRightIcon className="map-arrow" />
+            <div className="map-field is-target"><small>Нов SKU (фийд поле)</small><code>{supplier?.newField || '—'}</code></div>
           </div>
         </div>
-        {supplierKey === 'b2bmarkt' ? (
-          <p className="notice warning">B2BMarkt съдържа повтарящи се ItemCode стойности. Те са разрешени според избора ви и са маркирани в таблицата; бъдещите автоматични операции ги пропускат безопасно като нееднозначни.</p>
+        {loading ? <div style={{ marginTop: 16 }}><Progress text="Чете се фийдът и продуктите в Shopify…" /></div> : null}
+        {supplierKey === 'b2bmarkt' && s?.duplicateTargetProducts ? (
+          <div className="notice is-info" style={{ marginTop: 16 }}><LayersIcon />{fmt(s.duplicateTargetProducts)} продукта имат повтарящ се нов код ({fmt(s.duplicateTargetValues)} стойности). Позволени са, но автоматичните операции ги пропускат.</div>
         ) : null}
-        {error ? <p className="notice error">{error}</p> : null}
-        <div className="action-row">
-          <Button variant="secondary" disabled={!apiCompatible || !supplierKey || previewing || applying} onClick={runPreview}>
-            {previewing ? 'Проверяване…' : 'Направи преглед'}
-          </Button>
-          <p>Прегледът не променя Shopify.</p>
-        </div>
       </section>
 
-      {preview ? (
-        <>
-          <section className="stat-row sku-stats">
-            <div className="stat"><span className="stat-label">За промяна</span><strong className="stat-value">{fmt(preview.summary.toChange)}</strong></div>
-            <div className="stat"><span className="stat-label">Вече променени</span><strong className="stat-value">{fmt(preview.summary.alreadyChanged)}</strong></div>
-            <div className="stat"><span className="stat-label">Без съвпадение</span><strong className="stat-value">{fmt(preview.summary.unmatched)}</strong></div>
-            <div className="stat is-attention"><span className="stat-label">Дублирани нови SKU</span><strong className="stat-value">{fmt(preview.summary.duplicateTargetProducts)}</strong><span className="stat-sub">{fmt(preview.summary.duplicateTargetValues)} стойности</span></div>
-            <div className="stat is-error"><span className="stat-label">Проблеми</span><strong className="stat-value">{fmt(preview.summary.conflicts)}</strong></div>
-          </section>
-
-          <section className="workspace">
-            <div className="section-heading">
-              <div><h2>Преглед на промените <span className="workspace-count">{fmt(visibleRows.length)}</span></h2></div>
-              <div className="review-search"><input value={search} placeholder="Търси SKU или продукт…" aria-label="Търсене" onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
-            </div>
-            <div className="review-toolbar">
-              <div className="filter-row">
-                {(['change', 'all', 'already', 'problem'] as Filter[]).map((item) => (
-                  <button key={item} type="button" className={`filter-pill${filter === item ? ' active' : ''}`} onClick={() => { setFilter(item); setPage(1); }}>
-                    {item === 'change' ? 'За промяна' : item === 'all' ? 'Всички' : item === 'already' ? 'Вече променени' : 'Проблеми'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="selection-bar">
-              <div className="selection-info"><strong>{fmt(selected.size)} избрани</strong><span className="selection-note">от {fmt(changeRows.length)} възможни промени</span></div>
-              <div className="selection-actions">
-                <button className="link-btn" type="button" onClick={() => setSelected(new Set(changeRows.map((row) => row.variantId as string)))}>Избери всички</button>
-                <button className="link-btn" type="button" onClick={() => setSelected(new Set())}>Изчисти</button>
-                <Button variant="primary" disabled={!selected.size || applying} onClick={() => setConfirmOpen(true)}>Приложи избраните</Button>
-              </div>
-            </div>
-            <div className="missing-table-wrap">
-              <table className="missing-table sku-table">
-                <thead><tr><th className="col-check" /><th>Стар SKU</th><th>Нов SKU</th><th>Продукт</th><th>Състояние</th><th>Бележка</th></tr></thead>
-                <tbody>
-                  {pageRows.map((row, index) => (
-                    <tr key={`${row.oldSku}-${index}`} className={row.status === 'change' ? '' : 'is-muted'}>
-                      <td className="col-check"><input type="checkbox" aria-label={`Маркирай ${row.oldSku}`} checked={Boolean(row.variantId && selected.has(row.variantId))} disabled={!row.selectable} onChange={() => toggle(row)} /></td>
-                      <td className="cell-supplier sku-code">{row.oldSku}</td>
-                      <td className="cell-supplier sku-code">{row.newSku}</td>
-                      <td className="col-title"><div className="missing-title">{row.shopifyTitle || row.title || '—'}</div></td>
-                      <td><span className={`status-pill ${row.status}`}>{statusText[row.status]}</span></td>
-                      <td className="col-note">{row.duplicateTarget ? 'Повтарящ се нов SKU' : reasonText[row.reason || ''] || '—'}</td>
-                    </tr>
-                  ))}
-                  {!visibleRows.length ? <tr><td className="empty-cell" colSpan={6}><strong>Няма редове</strong><span>Променете филтъра или търсенето.</span></td></tr> : null}
-                </tbody>
+      {applying || results.length ? (
+        <section className="card card-pad stack">
+          <div className="row-between"><b className="strong">{applying ? 'Сменят се кодовете…' : 'Готово'}</b><span className="muted">{fmt(processed)} / {fmt(applyTotal)}</span></div>
+          <Progress percent={Math.round((processed / Math.max(1, applyTotal)) * 100)} />
+          <div className="row"><Pill tone="ok">{fmt(succeeded)} сменени</Pill>{failedResults.length ? <Pill tone="err">{fmt(failedResults.length)} пропуснати/грешки</Pill> : null}</div>
+          {!applying && failedResults.length ? (
+            <div className="table-wrap" style={{ maxHeight: 260, border: '1px solid var(--line)', borderRadius: 12 }}>
+              <table className="table">
+                <thead><tr><th>Код</th><th>Причина</th></tr></thead>
+                <tbody>{failedResults.slice(0, 100).map((r, i) => <tr key={`${r.variantId}-${i}`}><td><span className="sku-diff"><span className="old">{r.oldSku}</span>→<span className="new">{r.newSku}</span></span></td><td>{r.error || reasonText[r.reason || ''] || r.reason || 'Неизвестна грешка'}</td></tr>)}</tbody>
               </table>
             </div>
-            {visibleRows.length > pageSize ? (
-              <div className="pagination-row">
-                <span>Страница {fmt(currentPage)} от {fmt(totalPages)} · по {fmt(pageSize)} реда</span>
-                <div className="pagination-actions">
-                  <Button size="sm" disabled={currentPage <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Назад</Button>
-                  <Button size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>Напред</Button>
-                </div>
-              </div>
-            ) : null}
-          </section>
-        </>
-      ) : null}
-
-      {(applying || results.length > 0) ? (
-        <section className={`panel result-panel ${failed ? 'is-warning' : 'is-success'}`}>
-          <div className="panel-heading"><h2>{applying ? 'Прилагане на SKU промените…' : 'SKU миграцията приключи'}</h2></div>
-          {applying ? <p className="result-sub">Обработва се партида {fmt(activeBatch.current)} от {fmt(activeBatch.total)}. Всяка партида съдържа до {fmt(supplier?.batchSize || 25)} продукта.</p> : null}
-          <div className="apply-progress">
-            <div className="apply-progress-head"><strong>{fmt(processed)} / {fmt(applyTotal)}</strong><span>{applyTotal ? Math.round((processed / applyTotal) * 100) : 0}%</span></div>
-            <div className="apply-bar"><span style={{ width: `${applyTotal ? (processed / applyTotal) * 100 : 0}%` }} /></div>
-            <div className="apply-counts"><span className="ok">Успешни: {fmt(succeeded)}</span><span className={failed ? 'err' : ''}>Пропуснати/грешки: {fmt(failed)}</span></div>
-          </div>
-          {!applying && failedResults.length ? (
-            <details className="tech-details" open>
-              <summary>Покажи грешките ({fmt(failedResults.length)})</summary>
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Стар SKU</th><th>Нов SKU</th><th>Причина</th></tr></thead>
-                  <tbody>
-                    {failedResults.slice(0, 100).map((item, index) => (
-                      <tr key={`${item.variantId}-${index}`}>
-                        <td className="sku-code">{item.oldSku}</td>
-                        <td className="sku-code">{item.newSku}</td>
-                        <td>{item.error || reasonText[item.reason || ''] || item.reason || 'Неизвестна грешка'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {failedResults.length > 100 ? <p className="result-sub">Показани са първите 100 грешки.</p> : null}
-            </details>
           ) : null}
-          {!applying ? <div className="action-row"><Button variant="secondary" onClick={runPreview}>Нов преглед</Button></div> : null}
         </section>
       ) : null}
 
+      {preview ? (
+        <section className="card">
+          <div className="table-toolbar">
+            <div className="chips">
+              {([['change', 'За смяна', s?.toChange], ['already', 'Сменени', s?.alreadyChanged], ['problem', 'Проблеми', (s?.conflicts || 0) + (s?.unmatched || 0)], ['all', 'Всички', preview.rows.length]] as const).map(([key, label, n]) => (
+                <button key={key} type="button" className={`chip${filter === key ? ' active' : ''}`} onClick={() => { setFilter(key); setPage(1); }}>{label} <span className="chip-count">{fmt(n)}</span></button>
+              ))}
+            </div>
+            <label className="search"><SearchIcon /><input value={search} placeholder="Код или продукт" aria-label="Търсене" onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></label>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th className="col-check" /><th>Продукт</th><th>Смяна на SKU</th><th>Статус</th><th>Бележка</th></tr></thead>
+              <tbody>
+                {pageRows.map((row, i) => (
+                  <tr key={`${row.oldSku}-${i}`} className={row.variantId && selected.has(row.variantId) ? 'is-selected' : row.status === 'change' ? '' : 'is-muted'}>
+                    <td className="col-check"><input type="checkbox" aria-label={`Избери ${row.oldSku}`} checked={Boolean(row.variantId && selected.has(row.variantId))} disabled={!row.selectable || applying} onChange={() => toggle(row)} /></td>
+                    <td className="cell-title"><span className="t">{row.shopifyTitle || row.title || '—'}</span></td>
+                    <td><span className="sku-diff">{row.status === 'already' ? <span className="new">{row.newSku}</span> : <><span className="old">{row.oldSku}</span><ArrowRightIcon size={13} className="faint" /><span className="new">{row.newSku}</span></>}</span></td>
+                    <td><Pill tone={statusPill[row.status].tone}>{statusPill[row.status].label}</Pill></td>
+                    <td className="muted">{row.duplicateTarget ? 'Повтарящ се нов код' : reasonText[row.reason || ''] || ''}</td>
+                  </tr>
+                ))}
+                {!visible.length ? <tr><td colSpan={5} className="empty"><b>{filter === 'change' ? 'Няма продукти за смяна' : 'Няма редове'}</b>{filter === 'change' ? 'Всички кодове вече са сменени.' : 'Сменете филтъра или търсенето.'}</td></tr> : null}
+              </tbody>
+            </table>
+          </div>
+          {visible.length > PAGE ? (
+            <div className="pager">
+              <span>Страница {current} от {totalPages}</span>
+              <div className="pager-actions">
+                <Button size="sm" variant="ghost" disabled={current <= 1} onClick={() => setPage(current - 1)}>Назад</Button>
+                <Button size="sm" variant="ghost" disabled={current >= totalPages} onClick={() => setPage(current + 1)}>Напред</Button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {preview && selected.size && !applying ? (
+        <div className="actionbar">
+          <div><b>{fmt(selected.size)} избрани</b><small>от {fmt(changeRows.length)} за смяна</small></div>
+          <div className="row">
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Изчисти</Button>
+            <Button size="sm" variant="primary" onClick={() => setConfirmOpen(true)}>Смени {fmt(selected.size)} SKU</Button>
+          </div>
+        </div>
+      ) : null}
+
       {confirmOpen ? (
-        <div className="modal-overlay">
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sku-confirm-title">
-            <div className="modal-icon" aria-hidden="true">!</div>
-            <h3 id="sku-confirm-title">Да променя ли {fmt(selected.size)} SKU?</h3>
-            <p className="modal-body">Ще бъде променено само полето SKU на избраните Shopify варианти за {supplier?.name}.</p>
-            <ul className="modal-points">
-              <li className="will">Използва се одобреният XML tag &lt;{supplier?.newField}&gt;</li>
-              <li className="will">Всеки ред се проверява отново непосредствено преди запис</li>
-              <li className="wont">Не се променят цени, наличности, имена, баркодове или категории</li>
+        <div className="modal-overlay" onMouseDown={() => setConfirmOpen(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="sku-confirm" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="modal-icon"><CheckIcon /></div>
+            <h3 id="sku-confirm">Да сменя ли {fmt(selected.size)} SKU?</h3>
+            <p className="modal-sub">{supplier?.name}: от полето „{supplier?.oldField}“ към „{supplier?.newField}“.</p>
+            <ul className="check-list">
+              <li>Всеки продукт се проверява отново точно преди запис</li>
+              <li className="no">Цени, наличности, имена и баркодове не се пипат</li>
             </ul>
-            <p className="modal-hint">Продължете само ако сте прегледали mapping-а стар SKU → нов SKU.</p>
-            <div className="modal-actions"><Button variant="ghost" onClick={() => setConfirmOpen(false)}>Отказ</Button><Button variant="primary" onClick={applySelected}>Да, промени SKU</Button></div>
+            <div className="modal-actions">
+              <Button variant="ghost" onClick={() => setConfirmOpen(false)}>Отказ</Button>
+              <Button variant="primary" onClick={() => void apply()}>Смени SKU</Button>
+            </div>
           </div>
         </div>
       ) : null}

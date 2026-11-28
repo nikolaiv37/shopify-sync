@@ -386,3 +386,9 @@ export type SupplierHealth = {
   sku: HealthSection<{ toChange: number; conflicts: number; alreadyChanged: number }>;
 };
 export type HealthSnapshot = { version: number; generatedAt: string; durationMs: number; staleSyncDays: number; suppliers: Record<SupplierKey, SupplierHealth> };
+
+export type PublishItemResult = {
+  id: string; sku?: string; title?: string; status: 'created' | 'skipped' | 'failed'; reason?: string;
+  productId?: string; handle?: string; productStatus?: string; adminUrl?: string | null; images?: number;
+};
+export type PublishResult = { results: PublishItemResult[]; location: string | null; counts: { created: number; skipped: number; failed: number } };

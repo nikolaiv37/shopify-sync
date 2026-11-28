@@ -17,6 +17,7 @@ import type {
   GoneReport,
   GoneDraftResult,
   HealthSnapshot,
+  PublishResult,
   SupplierKey,
   SyncTarget,
 } from './types';
@@ -158,8 +159,11 @@ export const getGoneFromFeed = (supplier: SupplierKey, fresh = false) => postJso
 export const draftGoneProducts = (supplier: SupplierKey, productIds: string[]) =>
   postJson<GoneDraftResult>('/api/missing-products/gone/draft', { supplier, productIds, confirm: true });
 
+export const publishMissingProducts = (supplier: SupplierKey, categoryId: string, productIds: string[], status: 'DRAFT' | 'ACTIVE') =>
+  postJson<PublishResult>('/api/missing-products/publish', { supplier, categoryId, productIds, status, confirm: true });
+
 export async function getHealth() {
-  return parseResponse<{ snapshot: HealthSnapshot | null }>(await fetch('/api/health', { credentials: 'same-origin' }));
+  return parseResponse<{ snapshot: HealthSnapshot | null }>(await fetch('/api/health/snapshot', { credentials: 'same-origin' }));
 }
 export const refreshHealth = () => postJson<{ snapshot: HealthSnapshot }>('/api/health/refresh', {});
 
@@ -169,6 +173,10 @@ export async function getPriceSuppliers() {
   const res = await fetch('/api/prices/suppliers', { credentials: 'same-origin' });
   return parseResponse<{ suppliers: PriceSupplierInfo[] }>(res);
 }
+
+export type PriceBucket = { value: number; count: number; share: number };
+export type PriceAnalysis = { supplier: SupplierKey; feedSnapshotAt: string; generatedAt: string; matched: number; withCompare: number; selling: PriceBucket[]; compare: PriceBucket[]; discount: PriceBucket[] };
+export const analyzePrices = (supplier: SupplierKey) => postJson<PriceAnalysis>('/api/prices/analysis', { supplier });
 
 export type SellingOpInput = { operation: 'keep' | 'source' | 'multiplier'; multiplier?: number | null };
 export type CompareOpInput = { operation: 'keep' | 'clear' | 'source' | 'multiplier'; multiplier?: number | null };

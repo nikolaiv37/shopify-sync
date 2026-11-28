@@ -1,37 +1,65 @@
 :root {
   color-scheme: light;
-  --brand: #c4301c;
-  --brand-strong: #a5271a;
-  --brand-deep: #7b1e13;
-  --brand-soft: #f6ddd8;
-  --brand-softer: #fbeee9;
-  --brand-tint: #fdf7f5;
-  --ink: #1f1b1a;
-  --ink-2: #3a3330;
-  --text: #2b2724;
-  --muted: #78706c;
-  --faint: #a29a96;
-  --bg: #f7f5f2;
+
+  /* Brand */
+  --brand: #d23a22;
+  --brand-strong: #b02c17;
+  --brand-deep: #7f1e10;
+  --brand-soft: #fde4de;
+  --brand-tint: #fff4f1;
+
+  /* Neutrals */
+  --ink: #15161a;
+  --ink-2: #33353b;
+  --text: #2a2c31;
+  --muted: #6b6e76;
+  --faint: #9a9da4;
+  --bg: #f6f6f4;
   --surface: #ffffff;
-  --surface-2: #faf7f4;
-  --surface-3: #f1ece7;
-  --border: #e8e2dc;
-  --line: #efeae4;
-  --ok-bg: #ecf5ee;
-  --ok-text: #2a6e45;
-  --ok-border: #d1e7d8;
-  --warn-bg: #fbf1de;
-  --warn-text: #7c5100;
-  --warn-border: #efdaa9;
-  --err-bg: #fbeae7;
-  --err-text: #a5271a;
-  --err-border: #f3cec7;
+  --surface-2: #fafaf9;
+  --surface-3: #f1f1ee;
+  --border: #e6e6e2;
+  --border-strong: #d4d4cf;
+  --line: #eeeeea;
+
+  /* Sidebar */
+  --side-bg: #ffffff;
+  --side-text: #5b5e66;
+  --side-strong: #15161a;
+  --side-hover: #f4f4f1;
+  --side-active: #fff1ed;
+  --side-line: #ececE8;
+
+  /* Tones */
+  --ok: #1f8a52;
+  --ok-bg: #eaf6ef;
+  --ok-text: #17663d;
+  --ok-border: #cbe8d7;
+  --warn: #c27a00;
+  --warn-bg: #fdf4e2;
+  --warn-text: #7a4e00;
+  --warn-border: #f2dcae;
+  --err: #d23a22;
+  --err-bg: #fdeeeb;
+  --err-text: #a52a16;
+  --err-border: #f6cfc7;
+  --info: #2f6fd6;
+  --info-bg: #edf3fd;
+  --info-text: #234f9b;
+  --info-border: #cfdef7;
+
+  /* Shape */
+  --radius-lg: 18px;
   --radius: 14px;
   --radius-sm: 10px;
-  --radius-xs: 8px;
-  --shadow-sm: 0 1px 2px rgba(31, 27, 26, 0.04), 0 1px 3px rgba(31, 27, 26, 0.05);
-  --shadow: 0 8px 24px rgba(31, 27, 26, 0.06);
-  --shadow-lg: 0 20px 44px rgba(31, 27, 26, 0.14);
-  --focus-ring: 0 0 0 3px rgba(196, 48, 28, 0.22);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius-xs: 7px;
+  --shadow-xs: 0 1px 2px rgba(20, 21, 26, 0.04);
+  --shadow-sm: 0 1px 2px rgba(20, 21, 26, 0.04), 0 2px 6px rgba(20, 21, 26, 0.04);
+  --shadow: 0 6px 22px rgba(20, 21, 26, 0.07);
+  --shadow-lg: 0 24px 60px rgba(20, 21, 26, 0.18);
+  --focus-ring: 0 0 0 3px rgba(210, 58, 34, 0.2);
+
+  --font: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font);
 }

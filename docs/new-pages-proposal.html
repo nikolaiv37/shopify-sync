@@ -1,0 +1,345 @@
+<title>Нови страници · Mebelcenter Операции</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: same visual language as the ops app — a proposal list, each idea paired with a live mini-screen. */
+:root {
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #fafaf9; --surface-3: #f1f1ee;
+  --ink: #15161a; --text: #2a2c31; --muted: #6b6e76; --faint: #9a9da4;
+  --border: #e6e6e2; --line: #eeeeea;
+  --brand: #d23a22; --brand-strong: #b02c17; --brand-soft: #fde4de; --brand-tint: #fff4f1;
+  --ok: #1f8a52; --ok-bg: #eaf6ef; --ok-text: #17663d;
+  --warn: #c27a00; --warn-bg: #fdf4e2; --warn-text: #7a4e00;
+  --err-bg: #fdeeeb; --err-text: #a52a16;
+  --info-bg: #edf3fd; --info-text: #234f9b;
+  --hero-a: #1b1c21; --hero-b: #2a2228; --on-hero: #ffffff; --on-hero-muted: rgba(255,255,255,0.68);
+  --font: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111215; --surface: #1a1b20; --surface-2: #1f2026; --surface-3: #26272e;
+  --ink: #f2f2f3; --text: #d8d9dc; --muted: #9a9ca4; --faint: #6f727a;
+  --border: #2c2d34; --line: #25262c;
+  --brand: #ef5a3f; --brand-strong: #ff7a5f; --brand-soft: #3a1f19; --brand-tint: #2a1815;
+  --ok: #3fbf7a; --ok-bg: #16281e; --ok-text: #7ad6a2;
+  --warn: #e3a43a; --warn-bg: #2c2412; --warn-text: #f0c470;
+  --err-bg: #2e1814; --err-text: #ff9a85;
+  --info-bg: #15213a; --info-text: #8fb4f5;
+  --hero-a: #1d1e24; --hero-b: #2b2026;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #111215; --surface: #1a1b20; --surface-2: #1f2026; --surface-3: #26272e;
+  --ink: #f2f2f3; --text: #d8d9dc; --muted: #9a9ca4; --faint: #6f727a;
+  --border: #2c2d34; --line: #25262c;
+  --brand: #ef5a3f; --brand-strong: #ff7a5f; --brand-soft: #3a1f19; --brand-tint: #2a1815;
+  --ok: #3fbf7a; --ok-bg: #16281e; --ok-text: #7ad6a2;
+  --warn: #e3a43a; --warn-bg: #2c2412; --warn-text: #f0c470;
+  --err-bg: #2e1814; --err-text: #ff9a85;
+  --info-bg: #15213a; --info-text: #8fb4f5;
+  --hero-a: #1d1e24; --hero-b: #2b2026;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { color: var(--ink); margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
+p { margin: 0; }
+.hero { border-radius: 22px; padding: 30px; color: var(--on-hero); background: radial-gradient(700px 240px at 100% 0%, rgba(255,140,110,0.32), transparent 60%), linear-gradient(135deg, var(--hero-a), var(--hero-b)); display: grid; gap: 14px; }
+.hero h1 { color: var(--on-hero); font-size: clamp(26px, 3.4vw, 36px); font-weight: 750; }
+.hero p { color: var(--on-hero-muted); max-width: 70ch; }
+.hero-facts { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 6px; }
+.hero-facts b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.hero-facts span { color: var(--on-hero-muted); font-size: 12.5px; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-3); color: var(--text); white-space: nowrap; }
+.tag.hi { background: var(--brand-soft); color: var(--brand-strong); }
+.tag.ok { background: var(--ok-bg); color: var(--ok-text); }
+.tag.warn { background: var(--warn-bg); color: var(--warn-text); }
+.tag.info { background: var(--info-bg); color: var(--info-text); }
+.tag.err { background: var(--err-bg); color: var(--err-text); }
+.hero .tag { background: rgba(255,255,255,0.12); color: var(--on-hero); }
+
+.idea { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 22px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; }
+.idea-text { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.idea-head { display: flex; align-items: center; gap: 12px; }
+.idea-rank { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 800; flex-shrink: 0; }
+.idea h2 { font-size: 21px; }
+.why { color: var(--muted); font-size: 14px; }
+.why b { color: var(--ink); }
+ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; }
+ul.points li { display: flex; gap: 8px; }
+ul.points li::before { content: "→"; color: var(--brand); font-weight: 700; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+/* mini screens */
+.screen { min-width: 0; border-radius: 16px; border: 1px solid var(--border); background: var(--bg); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+.screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.screen-bar b { color: var(--ink); font-size: 14px; }
+.screen-bar small { color: var(--muted); font-size: 12px; display: block; }
+.screen-body { padding: 14px; display: grid; gap: 10px; align-content: start; }
+.btn { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 650; border: 1px solid var(--border); background: var(--surface); color: var(--ink); white-space: nowrap; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-width: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.kpi span { color: var(--muted); font-size: 11.5px; }
+.kpi b { display: block; color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.list { display: grid; }
+.li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.li:last-child { border-bottom: none; }
+.li .t { color: var(--ink); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li small { display: block; color: var(--muted); font-size: 11.5px; }
+.mono { font-family: var(--mono); font-size: 12px; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.strike { color: var(--faint); text-decoration: line-through; }
+.toggle { width: 34px; height: 20px; border-radius: 999px; background: var(--ok); position: relative; flex-shrink: 0; }
+.toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; }
+.toggle.off { background: var(--faint); }
+.toggle.off::after { right: auto; left: 2px; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.input { height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); padding: 0 10px; display: flex; align-items: center; color: var(--ink); font-size: 13px; font-weight: 600; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare .card small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.compare .card p { font-size: 13px; color: var(--ink); margin-top: 4px; }
+.bar { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+.score { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px; background: conic-gradient(var(--ok) 72%, var(--surface-3) 0); flex-shrink: 0; }
+.score span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 750; }
+.tl { display: grid; grid-template-columns: 70px 10px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+.tl:last-child { border-bottom: none; }
+.tl time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl i { width: 9px; height: 9px; border-radius: 999px; background: var(--ok); margin-top: 5px; }
+.tl i.w { background: var(--warn); }
+.tl i.b { background: var(--brand); }
+.tl b { color: var(--ink); font-weight: 600; }
+.tl small { display: block; color: var(--muted); }
+.map-row { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12.5px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.map-row:last-child { border-bottom: none; }
+.map-row .arrow { color: var(--faint); text-align: center; }
+.chipset { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.summary { padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; display: grid; gap: 14px; }
+.summary h2 { font-size: 20px; }
+.summary table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.summary th, .summary td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.summary th { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.summary td:first-child { color: var(--ink); font-weight: 650; white-space: nowrap; }
+.table-x { overflow-x: auto; }
+.foot { color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 900px) {
+  .idea { grid-template-columns: 1fr; padding: 18px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="legend"><span class="tag">Предложение · 28 ноември 2026</span></div>
+    <h1>Шест нови страници за оперативния панел</h1>
+    <p>Всяка идея идва от нещо, което данните на магазина показаха днес. Мокъпите са в същия дизайн като новата версия на панела. Изберете кои да направя — нищо от тук още не е построено. Числата горе са от днешните данни; числата в мокъпите са примерни.</p>
+    <div class="hero-facts">
+      <div><b>48 дни</b><span>най-стар синхрон (Symetron)</span></div>
+      <div><b>986</b><span>MegaPap цени с изместена доставна цена</span></div>
+      <div><b>1 385</b><span>нови продукти с наличност</span></div>
+      <div><b>1 378</b><span>продукта в магазина, изчезнали от фийдовете</span></div>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">1</span><h2>Автоматизация</h2></div>
+      <p class="why"><b>Защо:</b> наличностите се синхронизират само когато някой натисне бутона. Днес B2BMarkt и MegaPap са на 15 дни, Symetron на 48. Клиентите виждат грешни наличности.</p>
+      <ul class="points">
+        <li>Ежедневен автоматичен синхрон на наличностите (напр. 06:00), по доставчик</li>
+        <li>Същите защити като ръчния синхрон: спира при непълен фийд или промяна над прага</li>
+        <li>Кратко резюме по имейл след всяко пускане: колко обновени, какво е спряно</li>
+        <li>Пауза с един клик и история на автоматичните пускания</li>
+      </ul>
+      <div class="meta"><span class="tag hi">Най-голяма полза</span><span class="tag">~1 ден работа</span><span class="tag">Vercel Cron + съществуващия синхрон</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Автоматизация">
+      <div class="screen-bar"><div><b>Автоматизация</b><small>Задачи, които се пускат сами</small></div><span class="btn">История</span></div>
+      <div class="screen-body">
+        <div class="card"><div class="row"><div><b style="color:var(--ink)">Наличности · всички доставчици</b><small style="display:block;color:var(--muted);font-size:12px">Всеки ден в 06:00 · следващо: утре 06:00</small></div><span class="toggle"></span></div></div>
+        <div class="two">
+          <div class="field">Час<div class="input">06:00</div></div>
+          <div class="field">Спри при промяна над<div class="input">40% от продуктите</div></div>
+        </div>
+        <div class="card">
+          <div class="row" style="font-size:13px"><span style="color:var(--muted)">Последно пускане · днес 06:00</span><span class="tag ok">Успешно</span></div>
+          <div class="list" style="margin-top:6px">
+            <div class="li"><span class="t">MegaPap</span><span class="num">1 204 обновени</span></div>
+            <div class="li"><span class="t">B2BMarkt</span><span class="num">2 870 обновени</span></div>
+            <div class="li"><span class="t">Symetron <small>фийдът беше непълен — пропуснат</small></span><span class="tag warn">Спряно</span></div>
+          </div>
+        </div>
+        <div class="card"><div class="row"><div><b style="color:var(--ink)">Резюме по имейл</b><small style="display:block;color:var(--muted);font-size:12px">До екипа след всяко пускане</small></div><span class="toggle"></span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">2</span><h2>Ценови сигнали и марж</h2></div>
+      <p class="why"><b>Защо:</b> при същото правило (×1,50 / ×1,70) днес 986 цени на MegaPap вече не съвпадат с доставната — 735 трябва да поскъпнат. Ако доставчикът вдигне цената, магазинът губи марж, без никой да забележи.</p>
+      <ul class="points">
+        <li>Списък на продуктите, при които доставчикът е сменил цената след последната актуализация</li>
+        <li>Червен сигнал, ако продажната цена падне под минимален марж (напр. под ×1,3)</li>
+        <li>Марж по категория и по доставчик — от себестойността, която новото качване вече записва</li>
+        <li>„Оправи“ води директно към Цени с готов филтър</li>
+      </ul>
+      <div class="meta"><span class="tag hi">Пази печалбата</span><span class="tag">~1 ден работа</span><span class="tag">Анализът на цените вече съществува</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Ценови сигнали">
+      <div class="screen-bar"><div><b>Ценови сигнали</b><small>MegaPap · спрямо фийда от днес</small></div><span class="btn primary">Отвори в Цени</span></div>
+      <div class="screen-body">
+        <div class="kpis">
+          <div class="kpi"><span>Доставчикът поскъпна</span><b>735</b></div>
+          <div class="kpi"><span>Под минимален марж</span><b style="color:var(--err-text)">42</b></div>
+          <div class="kpi"><span>Среден марж</span><b>48%</b></div>
+        </div>
+        <div class="card">
+          <div class="list">
+            <div class="li"><span class="t">Перфорирана материя за режисьорски стол <small class="mono">GP011-0014 · доставна 7,66 → 7,90 €</small></span><span class="num"><span class="strike">11,49</span> → <b style="color:var(--ink)">11,85 €</b></span></div>
+            <div class="li"><span class="t">Маса за хол Colia 90x60 <small class="mono">GP037-0335 · доставна 104 → 116,94 €</small></span><span class="tag err">марж 18%</span></div>
+            <div class="li"><span class="t">Шкаф за обувки Porto <small class="mono">GP009-0170 · доставна 61 → 64 €</small></span><span class="num"><span class="strike">91,50</span> → <b style="color:var(--ink)">96,00 €</b></span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row" style="font-size:12.5px;color:var(--muted)"><span>Марж по категория</span><span>Маси за хол · 51%</span></div>
+          <div class="bar" style="margin-top:6px"><i style="width:51%"></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">3</span><h2>Преводи с AI</h2></div>
+      <p class="why"><b>Защо:</b> новото директно качване създава продуктите с текста на доставчика — английски при MegaPap, гръцки при B2BMarkt. Превеждането после е ръчна работа по продукт.</p>
+      <ul class="points">
+        <li>Списък на черновите с непреведени заглавия и описания</li>
+        <li>Превод на български едно до друго с оригинала — редактирате преди запис</li>
+        <li>„Преведи и публикувай“ за избраните продукти наведнъж</li>
+        <li>Ползва вече наличния OpenRouter ключ и кеша от скриптовете за превод</li>
+      </ul>
+      <div class="meta"><span class="tag hi">Затваря цикъла „нов продукт“</span><span class="tag">~1–2 дни</span><span class="tag">Цена на превод ≈ стотинки/продукт</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Преводи">
+      <div class="screen-bar"><div><b>Преводи</b><small>38 чернови чакат превод</small></div><span class="btn primary">Преведи 12 избрани</span></div>
+      <div class="screen-body">
+        <div class="compare">
+          <div class="card"><small>Оригинал · EN</small><p>Coffee table Colia Megapap in sepet oak color 90x60x40.4cm.</p></div>
+          <div class="card" style="border-color:var(--brand)"><small>Превод · BG</small><p>Холна маса Colia в цвят дъб сепет, 90x60x40,4 см</p></div>
+        </div>
+        <div class="card">
+          <div class="list">
+            <div class="li"><span class="t">Τραπεζάκι σαλονιού Bonn δρυς <small>→ Холна масичка Bonn, дъб</small></span><span class="tag ok">Готов</span></div>
+            <div class="li"><span class="t">Coffee table Doro white gloss <small>→ Холна маса Doro, бял гланц</small></span><span class="tag ok">Готов</span></div>
+            <div class="li"><span class="t">Πολυθρόνα Allegro μασίφ τικ <small>превежда се…</small></span><span class="tag">…</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">4</span><h2>Качество на каталога</h2></div>
+      <p class="why"><b>Защо:</b> продукти без снимка, с празно описание или без тип се показват зле и не се намират в колекциите. Днес няма къде да се видят наведнъж.</p>
+      <ul class="points">
+        <li>Оценка на каталога и списъци: без снимки, без описание, без тип, нулева цена, зачеркната ≤ продажна</li>
+        <li>Черновите, които чакат публикуване, включително качените от новия бутон</li>
+        <li>Масово действие по списък: публикувай, скрий, отвори в Shopify</li>
+      </ul>
+      <div class="meta"><span class="tag">~1 ден работа</span><span class="tag">Само четене + публикуване</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Качество на каталога">
+      <div class="screen-bar"><div><b>Качество на каталога</b><small>11 542 продукта</small></div><span class="btn">CSV</span></div>
+      <div class="screen-body">
+        <div class="card"><div class="row" style="justify-content:flex-start;gap:14px"><span class="score"><span>72</span></span><div><b style="color:var(--ink)">Добре, с 4 неща за оправяне</b><small style="display:block;color:var(--muted);font-size:12px">Най-голямото: 214 продукта без описание</small></div></div></div>
+        <div class="card"><div class="list">
+          <div class="li"><span class="t">Без описание</span><span class="tag warn">214</span></div>
+          <div class="li"><span class="t">Чернови, чакат публикуване</span><span class="tag info">57</span></div>
+          <div class="li"><span class="t">Без снимка</span><span class="tag err">18</span></div>
+          <div class="li"><span class="t">Зачеркната цена ≤ продажната</span><span class="tag warn">9</span></div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">5</span><h2>Журнал</h2></div>
+      <p class="why"><b>Защо:</b> всяка страница пази своя история поотделно (наличности в Shopify, цените — само в изтегления отчет). Трудно е да се отговори „какво се промени вчера?“.</p>
+      <ul class="points">
+        <li>Една хронология на всички операции: наличности, цени, SKU, качени продукти, скрити продукти</li>
+        <li>Филтър по доставчик и вид операция, примери за всяка промяна</li>
+        <li>„Върни“ за промените на цени, директно от журнала</li>
+      </ul>
+      <div class="meta"><span class="tag">~1 ден работа</span><span class="tag">Записва се в Shopify, като историята на наличностите</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Журнал">
+      <div class="screen-bar"><div><b>Журнал</b><small>Всички операции</small></div><span class="btn">Филтър</span></div>
+      <div class="screen-body"><div class="card">
+        <div class="tl"><time>днес 10:42</time><i class="b"></i><span><b>12 продукта качени като чернови</b><small>MegaPap · Маси за хол</small></span><span class="btn">Виж</span></div>
+        <div class="tl"><time>днес 09:15</time><i></i><span><b>986 цени обновени</b><small>MegaPap · ×1,50 / ×1,70</small></span><span class="btn">Върни</span></div>
+        <div class="tl"><time>днес 06:00</time><i></i><span><b>Наличности · 4 074 обновени</b><small>Автоматично · 3 доставчика</small></span><span></span></div>
+        <div class="tl"><time>вчера 17:30</time><i class="w"></i><span><b>45 SKU сменени, 2 пропуснати</b><small>B2BMarkt</small></span><span></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="idea">
+    <div class="idea-text">
+      <div class="idea-head"><span class="idea-rank">6</span><h2>Категории → колекции</h2></div>
+      <p class="why"><b>Защо:</b> към кой тип и кои тагове отива нов продукт се решава от JSON файлове в кода. Нова категория при доставчика означава промяна в кода.</p>
+      <ul class="points">
+        <li>Таблица: категория при доставчика → тип и тагове в Shopify</li>
+        <li>Маркира категориите без съпоставяне (днес се качват с „суровото“ име)</li>
+        <li>Преглед колко продукта засяга всяка промяна, преди да я запишете</li>
+      </ul>
+      <div class="meta"><span class="tag">~1–2 дни</span><span class="tag">Записва в Shopify вместо във файлове</span></div>
+    </div>
+    <div class="screen" aria-label="Мокъп: Категории към колекции">
+      <div class="screen-bar"><div><b>Категории → колекции</b><small>MegaPap · 3 без съпоставяне</small></div><span class="btn primary">Запиши</span></div>
+      <div class="screen-body"><div class="card">
+        <div class="map-row"><span class="mono">Indoor furniture › Coffee tables</span><span class="arrow">→</span><span class="chipset"><span class="tag">Маси за хол</span></span></div>
+        <div class="map-row"><span class="mono">Outdoor › Garden tables</span><span class="arrow">→</span><span class="chipset"><span class="tag">Градински маси</span><span class="tag">Градина</span></span></div>
+        <div class="map-row"><span class="mono">Lighting › Ceiling lights</span><span class="arrow">→</span><span class="chipset"><span class="tag warn">няма съпоставяне</span></span></div>
+        <div class="map-row"><span class="mono">BLACK FRIDAY OFFERS</span><span class="arrow">→</span><span class="chipset"><span class="tag">пропусни</span></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="summary">
+    <h2>Препоръка</h2>
+    <p class="foot">Ако правим три, започнете с тези — те решават проблеми, които се виждат в данните днес.</p>
+    <div class="table-x">
+      <table>
+        <thead><tr><th>Страница</th><th>Какво решава</th><th>Работа</th></tr></thead>
+        <tbody>
+          <tr><td>1 · Автоматизация</td><td>Наличности, остарели 15–48 дни</td><td>~1 ден</td></tr>
+          <tr><td>2 · Ценови сигнали и марж</td><td>986 цени с изместена доставна цена, скрита загуба на марж</td><td>~1 ден</td></tr>
+          <tr><td>3 · Преводи с AI</td><td>Новите продукти идват на английски/гръцки</td><td>~1–2 дни</td></tr>
+          <tr><td>4 · Качество на каталога</td><td>Продукти без снимка, описание или тип</td><td>~1 ден</td></tr>
+          <tr><td>5 · Журнал</td><td>Няма обща история на промените</td><td>~1 ден</td></tr>
+          <tr><td>6 · Категории → колекции</td><td>Съпоставянето на категориите се пипа само в кода</td><td>~1–2 дни</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
