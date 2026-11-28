@@ -5,7 +5,7 @@ import { Select } from '../components/ui/Select';
 import { Progress } from '../components/feedback/Progress';
 import { Pill } from '../components/feedback/StatusBadge';
 import { AlertIcon, CheckIcon, DownloadIcon, PercentIcon, RefreshIcon, SearchIcon, SparkIcon, TagIcon, TrendUpIcon } from '../components/ui/Icons';
-import { analyzePrices, applyPriceBatch, getPriceSuppliers, previewPrices, rollbackPriceBatch, type ApplyBatchItem, type CompareOpInput, type PriceAnalysis, type RollbackBatchItem, type SellingOpInput } from '../lib/api';
+import { addJournal, analyzePrices, applyPriceBatch, getPriceSuppliers, previewPrices, rollbackPriceBatch, type ApplyBatchItem, type CompareOpInput, type PriceAnalysis, type RollbackBatchItem, type SellingOpInput } from '../lib/api';
 import { downloadBlob, eur, fmt, nf } from '../lib/format';
 import type { PriceApplyItemResult, PricePreview, PriceRow, PriceSupplierInfo, SupplierKey } from '../lib/types';
 
@@ -183,7 +183,7 @@ export function PricesPage() {
   }
 
   async function runBatches<T extends { variantId: string; sku: string }>(kind: 'apply' | 'rollback', items: T[], send: (batch: T[]) => Promise<{ results: PriceApplyItemResult[] }>) {
-    if (!supplier || !items.length) return;
+    if (!supplier || !items.length) return [] as PriceApplyItemResult[];
     abortRef.current = false;
     let state: ApplyState = { kind, total: items.length, processed: 0, success: 0, skipped: 0, failed: 0, running: true };
     setApplyState(state);
@@ -201,6 +201,18 @@ export function PricesPage() {
       setResults([...collected]);
     }
     setApplyState({ ...state, running: false });
+    return collected;
+  }
+
+  function journalPrices(kind: 'apply' | 'rollback', collected: PriceApplyItemResult[]) {
+    if (!supplier) return;
+    const ok = collected.filter((r) => r.status === 'success');
+    if (!ok.length) return;
+    const examples = ok.slice(0, 8).map((r) => ({ label: r.sku, before: r.sellingChanged ? eur(r.oldSellingPrice) : eur(r.oldCompareAtPrice), after: r.sellingChanged ? eur(r.newSellingPrice) : eur(r.newCompareAtPrice) }));
+    const counts = { ok: ok.length, skipped: collected.filter((r) => r.status === 'skipped_stale' || r.status === 'conflict').length, failed: collected.filter((r) => r.status === 'failed').length };
+    if (kind === 'rollback') { void addJournal({ type: 'prices-undo', supplier: supplier.key as SupplierKey, title: `Върнати ${ok.length} цени`, detail: describe, counts, examples, link: '/prices' }); return; }
+    const undoItems = ok.map((r) => ({ variantId: r.variantId, sku: r.sku, oldSellingPrice: r.oldSellingPrice ?? null, newSellingPrice: r.newSellingPrice ?? null, oldCompareAtPrice: r.oldCompareAtPrice ?? null, newCompareAtPrice: r.newCompareAtPrice ?? null, sellingChanged: Boolean(r.sellingChanged), compareChanged: Boolean(r.compareChanged) }));
+    void addJournal({ type: 'prices', supplier: supplier.key as SupplierKey, title: `Сменени ${ok.length} цени`, detail: describe, counts, examples, link: '/prices' }, { kind: 'prices', supplierKey: supplier.key as SupplierKey, items: undoItems });
   }
 
   function startApply(only?: Set<string>) {
@@ -209,7 +221,7 @@ export function PricesPage() {
     const items: ApplyBatchItem[] = changeRows
       .filter((r) => (only ? only.has(r.variantId!) : selected.has(r.variantId!)))
       .map((r) => ({ variantId: r.variantId!, sku: r.sku, oldSellingPrice: r.currentPrice, oldCompareAtPrice: r.currentCompareAt }));
-    void runBatches('apply', items, (batch) => applyPriceBatch(supplier.key as SupplierKey, previewOps.selling, previewOps.compare, batch));
+    void runBatches('apply', items, (batch) => applyPriceBatch(supplier.key as SupplierKey, previewOps.selling, previewOps.compare, batch)).then((c) => journalPrices('apply', c));
   }
 
   function rollback() {
@@ -218,7 +230,7 @@ export function PricesPage() {
       variantId: r.variantId, sku: r.sku, oldSellingPrice: r.oldSellingPrice ?? null, newSellingPrice: r.newSellingPrice ?? null,
       oldCompareAtPrice: r.oldCompareAtPrice ?? null, newCompareAtPrice: r.newCompareAtPrice ?? null, sellingChanged: Boolean(r.sellingChanged), compareChanged: Boolean(r.compareChanged),
     }));
-    void runBatches('rollback', items, (batch) => rollbackPriceBatch(supplier.key as SupplierKey, batch));
+    void runBatches('rollback', items, (batch) => rollbackPriceBatch(supplier.key as SupplierKey, batch)).then((c) => journalPrices('rollback', c));
   }
 
   function downloadReport() {

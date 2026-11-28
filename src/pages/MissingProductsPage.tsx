@@ -7,7 +7,7 @@ import { Pill } from '../components/feedback/StatusBadge';
 import { ProductDrawer } from '../components/missing/ProductDrawer';
 import { AlertIcon, BoxIcon, CheckIcon, DownloadIcon, EyeOffIcon, ExternalIcon, InfoIcon, RefreshIcon, SearchIcon, UploadIcon } from '../components/ui/Icons';
 import { exportStatus, meaningfulWarnings, reasonText, type ExportStatus } from '../lib/missingStatus';
-import { draftGoneProducts, exportMissingProducts, getGoneFromFeed, getMissingCategories, getMissingOverview, getMissingSuppliers, publishMissingProducts, scanMissingProducts } from '../lib/api';
+import { addJournal, draftGoneProducts, exportMissingProducts, getGoneFromFeed, getMissingCategories, getMissingOverview, getMissingSuppliers, publishMissingProducts, scanMissingProducts } from '../lib/api';
 import { ago, downloadBlob, eur, fmt, navigate, toCsv } from '../lib/format';
 import { useHealth } from '../lib/useHealth';
 import type { FeedInfo, GoneReport, MatchKind, MissingOverview, MissingProductRow, MissingProductsScanResult, MissingSupplier, OverviewCategory, PublishItemResult, SupplierCategory, SupplierKey } from '../lib/types';
@@ -235,6 +235,7 @@ export function MissingProductsPage() {
       }
     }
     const done = collected.filter((r) => r.status === 'created').length;
+    if (done) void addJournal({ type: 'upload', supplier: supplier as SupplierKey, title: `Качени ${done} нови продукта ${status === 'DRAFT' ? 'като чернови' : 'като активни'}`, detail: result?.category.displayName || '', counts: { ok: done, skipped: collected.filter((r) => r.status === 'skipped').length, failed: collected.filter((r) => r.status === 'failed').length }, examples: collected.filter((r) => r.status === 'created').slice(0, 8).map((r) => ({ label: r.sku || '', before: '', after: r.title || '' })), link: `/missing-products?supplier=${supplier}` });
     setSelected(new Set());
     setUpload((u) => (u ? { ...u, phase: 'done', results: [...collected], error: failure || undefined } : u));
     if (done && overview) {
@@ -269,6 +270,7 @@ export function MissingProductsPage() {
     } finally {
       setGoneProgress(null);
       setGoneMessage(`${fmt(totals.drafted)} продукта са скрити (чернова) · ${fmt(totals.skipped)} пропуснати · ${fmt(totals.failed)} грешки.`);
+      if (totals.drafted) void addJournal({ type: 'hide', supplier: supplier as SupplierKey, title: `Скрити ${totals.drafted} продукта, изчезнали от фийда`, counts: { ok: totals.drafted, skipped: totals.skipped, failed: totals.failed }, link: `/missing-products?supplier=${supplier}` });
       await loadGone(true);
     }
   }

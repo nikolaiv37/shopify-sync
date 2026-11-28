@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
-import { InventoryIcon, MissingIcon, PricesIcon, SkuIcon } from '../components/layout/NavIcons';
+import { AutomationIcon, InventoryIcon, MissingIcon, PricesIcon, QualityIcon, SignalIcon, SkuIcon, TranslateIcon } from '../components/layout/NavIcons';
 import { Pill, type Tone } from '../components/feedback/StatusBadge';
 import { AlertIcon, ArrowRightIcon, BoxIcon, CheckIcon, ClockIcon, LayersIcon } from '../components/ui/Icons';
 import { getMissingSuppliers } from '../lib/api';
@@ -219,6 +219,30 @@ export function HomePage() {
           <b>Промяна на SKU</b>
           <p>Еднократна смяна на старите кодове към новия идентификатор от фийда.</p>
           <span className="module-cta">Отвори →</span>
+        </button>
+        <button type="button" className="module" onClick={() => navigate('/automation')}>
+          <div className="module-top"><span className="module-ico"><AutomationIcon /></span></div>
+          <b>Автоматизация</b>
+          <p>Всяка сутрин синхрон на наличностите и отчет по имейл до екипа.</p>
+          <span className="module-cta">Настрой →</span>
+        </button>
+        <button type="button" className="module" onClick={() => navigate('/price-signals')}>
+          <div className="module-top"><span className="module-ico"><SignalIcon /></span></div>
+          <b>Ценови сигнали</b>
+          <p>Продукти под доставна цена, нисък марж и цени за поскъпване.</p>
+          <span className="module-cta">Виж сигналите →</span>
+        </button>
+        <button type="button" className="module" onClick={() => navigate('/quality')}>
+          <div className="module-top"><span className="module-ico"><QualityIcon /></span></div>
+          <b>Качество на каталога</b>
+          <p>Без снимка, без описание, непреведени — и масово публикуване.</p>
+          <span className="module-cta">Провери →</span>
+        </button>
+        <button type="button" className="module" onClick={() => navigate('/translations')}>
+          <div className="module-top"><span className="module-ico"><TranslateIcon /></span></div>
+          <b>Преводи с AI</b>
+          <p>Английски и гръцки заглавия и описания на български за минути.</p>
+          <span className="module-cta">Преведи →</span>
         </button>
       </section>
     </DashboardLayout>

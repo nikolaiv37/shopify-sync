@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Buttons';
 import { Progress } from '../components/feedback/Progress';
 import { Pill } from '../components/feedback/StatusBadge';
 import { AlertIcon, ArrowRightIcon, CheckIcon, LayersIcon, RefreshIcon, SearchIcon } from '../components/ui/Icons';
-import { SKU_API_VERSION, applySkuBatch, getSkuSuppliers, previewSkuMigration, type SkuApplyItem } from '../lib/api';
+import { SKU_API_VERSION, addJournal, applySkuBatch, getSkuSuppliers, previewSkuMigration, type SkuApplyItem } from '../lib/api';
 import { fmt, shortDate } from '../lib/format';
 import type { SkuApplyResult, SkuMigrationRow, SkuMigrationStatus, SkuSupplierInfo, SupplierKey } from '../lib/types';
 
@@ -126,6 +126,8 @@ export function SkuMigrationPage() {
       setProcessed(Math.min(i + batch.length, items.length)); setResults([...collected]);
     }
     setApplying(false);
+    const okRows = collected.filter((r) => r.status === 'success');
+    if (okRows.length) void addJournal({ type: 'sku', supplier: supplierKey, title: `Сменени ${okRows.length} SKU`, detail: `${supplier.oldField} → ${supplier.newField}`, counts: { ok: okRows.length, skipped: collected.filter((r) => r.status === 'skipped_stale' || r.status === 'conflict').length, failed: collected.filter((r) => r.status === 'failed').length }, examples: okRows.slice(0, 8).map((r) => ({ label: '', before: r.oldSku, after: r.newSku })), link: '/sku-migration' });
     await load(supplierKey);
   }
 

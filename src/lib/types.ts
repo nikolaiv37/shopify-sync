@@ -392,3 +392,60 @@ export type PublishItemResult = {
   productId?: string; handle?: string; productStatus?: string; adminUrl?: string | null; images?: number;
 };
 export type PublishResult = { results: PublishItemResult[]; location: string | null; counts: { created: number; skipped: number; failed: number } };
+
+// ---------- Ops pages ----------
+export type JournalType = 'inventory' | 'prices' | 'prices-undo' | 'sku' | 'upload' | 'hide' | 'publish' | 'translate' | 'automation' | 'settings' | 'mapping';
+export type JournalEntry = {
+  id: string; type: JournalType; at: string; title: string; detail: string; supplier: SupplierKey | null; source: 'dashboard' | 'automation';
+  counts: { ok: number; skipped: number; failed: number }; examples: Array<{ label: string; before: string; after: string }>; link: string | null;
+  undo?: { kind: 'prices'; supplierKey: SupplierKey; chunks: number; items: number; status: 'available' | 'done'; undoneAt?: string; result?: { ok: number; skipped: number; failed: number } };
+};
+export type JournalInput = { type: JournalType; title: string; detail?: string; supplier?: SupplierKey | null; counts?: { ok?: number; skipped?: number; failed?: number }; examples?: Array<{ label: string; before?: string; after?: string }>; link?: string };
+
+export type Recipient = { email: string; name: string; daily: boolean; problems: boolean };
+export type AutomationSettings = {
+  version: number; enabled: boolean; mode: 'apply' | 'preview';
+  inventory: { suppliers: Record<SupplierKey, boolean>; maxChangePct: number };
+  reports: { priceSignals: boolean; quality: boolean }; minMultiplier: number; recipients: Recipient[]; updatedAt?: string;
+};
+export type AutomationStepResult = {
+  status: 'ok' | 'partial' | 'preview' | 'held' | 'blocked' | 'failed'; reason?: string; updated?: number; skipped?: number; errors?: number;
+  changes?: number; changePercent?: number; alreadyCorrect?: number; problems?: string[]; emailed?: string[];
+  suppliers?: Array<{ key: SupplierKey; feedOk: boolean; products: number; missingInStock: number | null; oldSku: number | null; daysSinceSync: number | null }>;
+  prices?: Array<{ supplier: SupplierKey; matched?: number; avgMargin?: number; loss?: number; low?: number; underpriced?: number; overpriced?: number; error?: string }>;
+  quality?: { score: number; active: number; drafts: number; noImage: number; noDescription: number; untranslated: number } | null;
+};
+export type AutomationRun = { id: string; trigger: 'cron' | 'manual'; mode: 'apply' | 'preview'; startedAt: string; finishedAt: string | null; steps: string[]; done: string[]; results: Record<string, AutomationStepResult> };
+export type MailStatus = { configured: boolean; provider: 'smtp' | 'resend' | null; label: string | null; from: string | null };
+export type AutomationState = { settings: AutomationSettings; run: AutomationRun | null; mail: MailStatus; cronReady: boolean; schedule: string };
+
+export type PriceSignalFlag = 'loss' | 'low' | 'underpriced' | 'overpriced' | 'compare-issue';
+export type PriceSignal = {
+  sku: string; title: string; category: string; variantId: string; productId: string; status: string; wholesale: number; price: number; compareAt: number | null;
+  multiplier: number; margin: number; expected: number | null; drift: number; flags: PriceSignalFlag[];
+};
+export type PriceSignalsReport = {
+  supplier: SupplierKey; supplierName: string; vendor: string; applyEnabled: boolean; feedSnapshotAt: string; generatedAt: string;
+  matched: number; avgMargin: number; rule: { selling: number | null; sellingShare: number; compare: number | null; reliable: boolean }; minMultiplier: number;
+  counts: { loss: number; low: number; underpriced: number; overpriced: number; compareIssue: number };
+  categories: Array<{ category: string; products: number; avgMargin: number; low: number; underpriced: number }>;
+  signals: PriceSignal[]; signalsTotal: number;
+};
+
+export type QualityIssue = 'no-image' | 'no-description' | 'untranslated' | 'no-type' | 'zero-price' | 'compare-issue' | 'short-description' | 'no-tags' | 'draft' | 'out-of-stock';
+export type QualityRow = {
+  id: string; title: string; handle: string; status: 'ACTIVE' | 'DRAFT' | 'ARCHIVED'; vendor: string; type: string; inventory: number; media: number; image: string | null;
+  price: number; compareAt: number | null; variants: number; description: string; updatedAt: string; issues: QualityIssue[];
+  needsTitle?: boolean; needsDescription?: boolean;
+};
+export type QualitySummary = {
+  generatedAt: string; storeHandle: string | null; issues: Record<QualityIssue, { label: string; critical: boolean }>; products: number; active: number; drafts: number; archived: number;
+  score: number; healthyActive: number; counts: Record<QualityIssue, number>; activeCounts: Record<QualityIssue, number>;
+  vendors: Array<{ vendor: string; products: number; active: number; healthy: number }>;
+};
+export type QualityList = { generatedAt: string; total: number; offset: number; rows: QualityRow[]; ids: string[] | null };
+
+export type TranslationProposal = {
+  productId: string; status: 'ok' | 'review' | 'failed'; original: { title: string; descriptionHtml: string };
+  translation?: { title: string; descriptionHtml: string; seoTitle: string; seoDescription: string; problems: string[] }; productStatus?: string; error?: string;
+};

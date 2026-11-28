@@ -69,3 +69,54 @@ export function SkuIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/** Журнал — timeline list. */
+export function JournalIcon({ className }: IconProps) {
+  return (
+    <svg className={className} {...common}>
+      <path d="M8 6h12M8 12h12M8 18h12" />
+      <circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" />
+    </svg>
+  );
+}
+
+/** Автоматизация — clock with arrow. */
+export function AutomationIcon({ className }: IconProps) {
+  return (
+    <svg className={className} {...common}>
+      <path d="M21 12a9 9 0 1 1-3-6.7" />
+      <path d="M21 4v5h-5" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+/** Ценови сигнали — pulse line. */
+export function SignalIcon({ className }: IconProps) {
+  return (
+    <svg className={className} {...common}>
+      <path d="M3 12h4l3-7 4 14 3-7h4" />
+    </svg>
+  );
+}
+
+/** Преводи — language. */
+export function TranslateIcon({ className }: IconProps) {
+  return (
+    <svg className={className} {...common}>
+      <path d="M4 5h9M8.5 3v2M6 5c.7 3 2.8 5.5 5.5 7" />
+      <path d="M11 5c-.6 3.4-3.2 6.4-7 8" />
+      <path d="m13 21 4-9 4 9M14.5 18h5" />
+    </svg>
+  );
+}
+
+/** Качество — shield check. */
+export function QualityIcon({ className }: IconProps) {
+  return (
+    <svg className={className} {...common}>
+      <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}

@@ -13,7 +13,7 @@
     "dev:api": "node dashboardServer.js",
     "start": "node dashboardServer.js",
     "build": "vite build && npm run check:backend && npm run typecheck",
-    "check:backend": "node --check dashboardServer.js && node --check api/index.js && node --check lib/dashboardApp.js && node --check lib/inventorySync.js && node --check lib/missing-products/dashboard.js && node --check sync.js && node --check scripts/b2bcenter/verify-db.js && node --check lib/b2bcenterSync.js && node --check scripts/b2bcenter/sync.js && node --check lib/inventory/config.js && node --check lib/inventory/feeds.js && node --check lib/inventory/identity.js && node --check lib/inventory/authorization.js && node --check lib/inventory/shopify.js && node --check lib/inventory/service.js && node --check lib/inventory/setup.js && node --check scripts/inventory-v2.js",
+    "check:backend": "node --check dashboardServer.js && node --check api/index.js && node --check lib/dashboardApp.js && node --check lib/inventorySync.js && node --check lib/missing-products/dashboard.js && node --check sync.js && node --check scripts/b2bcenter/verify-db.js && node --check lib/b2bcenterSync.js && node --check scripts/b2bcenter/sync.js && node --check lib/inventory/config.js && node --check lib/inventory/feeds.js && node --check lib/inventory/identity.js && node --check lib/inventory/authorization.js && node --check lib/inventory/shopify.js && node --check lib/inventory/service.js && node --check lib/inventory/setup.js && node --check scripts/inventory-v2.js && node --check lib/journal.js && node --check lib/automation.js && node --check lib/price-signals.js && node --check lib/quality.js && node --check lib/translations.js && node --check lib/notify/mailer.js && node --check lib/ops/store.js && node --check lib/missing-products/publish.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test",
     "vercel-build": "npm run build",
@@ -83,6 +83,7 @@
     "cheerio": "^1.2.0",
     "dotenv": "^16.4.5",
     "fast-xml-parser": "^4.5.0",
+    "nodemailer": "^6.9.16",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "ws": "^8.20.1"

@@ -4,10 +4,10 @@ import { appPath } from '../../app/router';
 import { navigate } from '../../lib/format';
 import { useHealth } from '../../lib/useHealth';
 import { BrandLogo } from './BrandLogo';
-import { HomeIcon, InventoryIcon, MissingIcon, PricesIcon, SkuIcon } from './NavIcons';
+import { AutomationIcon, HomeIcon, InventoryIcon, JournalIcon, MissingIcon, PricesIcon, QualityIcon, SignalIcon, SkuIcon, TranslateIcon } from './NavIcons';
 import { ExternalIcon, LogoutIcon, MenuIcon } from '../ui/Icons';
 
-export type NavKey = 'home' | 'inventory' | 'missing' | 'prices' | 'sku';
+export type NavKey = 'home' | 'inventory' | 'missing' | 'prices' | 'sku' | 'automation' | 'signals' | 'translations' | 'quality' | 'journal';
 
 type Props = {
   active: NavKey;
@@ -38,11 +38,26 @@ export function DashboardLayout({ active, title, subtitle, actions, children }: 
   const oldSkus = suppliers.reduce((sum, s) => sum + (s.sku.ok ? s.sku.toChange : 0), 0);
   const staleSync = suppliers.filter((s) => s.inventory.stale).length;
 
-  const items: Array<{ key: NavKey; href: string; label: string; icon: ReactNode; badge?: string; warn?: boolean }> = [
-    { key: 'inventory', href: '/inventory', label: 'Наличности', icon: <InventoryIcon className="nav-ico" />, badge: staleSync ? `${staleSync}` : undefined, warn: true },
-    { key: 'missing', href: '/missing-products', label: 'Липсващи продукти', icon: <MissingIcon className="nav-ico" />, badge: missingInStock ? compact.format(missingInStock) : undefined },
-    { key: 'prices', href: '/prices', label: 'Цени', icon: <PricesIcon className="nav-ico" /> },
-    { key: 'sku', href: '/sku-migration', label: 'Промяна на SKU', icon: <SkuIcon className="nav-ico" />, badge: oldSkus ? `${oldSkus}` : undefined },
+  type Item = { key: NavKey; href: string; label: string; icon: ReactNode; badge?: string; warn?: boolean };
+  const sections: Array<{ title: string | null; items: Item[] }> = [
+    { title: null, items: [
+      { key: 'home', href: '/dashboard', label: 'Табло', icon: <HomeIcon className="nav-ico" /> },
+      { key: 'journal', href: '/journal', label: 'Журнал', icon: <JournalIcon className="nav-ico" /> },
+    ] },
+    { title: 'Каталог', items: [
+      { key: 'inventory', href: '/inventory', label: 'Наличности', icon: <InventoryIcon className="nav-ico" />, badge: staleSync ? `${staleSync}` : undefined, warn: true },
+      { key: 'missing', href: '/missing-products', label: 'Липсващи продукти', icon: <MissingIcon className="nav-ico" />, badge: missingInStock ? compact.format(missingInStock) : undefined },
+      { key: 'quality', href: '/quality', label: 'Качество', icon: <QualityIcon className="nav-ico" /> },
+      { key: 'translations', href: '/translations', label: 'Преводи', icon: <TranslateIcon className="nav-ico" /> },
+      { key: 'sku', href: '/sku-migration', label: 'Промяна на SKU', icon: <SkuIcon className="nav-ico" />, badge: oldSkus ? `${oldSkus}` : undefined },
+    ] },
+    { title: 'Цени', items: [
+      { key: 'prices', href: '/prices', label: 'Цени и промоции', icon: <PricesIcon className="nav-ico" /> },
+      { key: 'signals', href: '/price-signals', label: 'Ценови сигнали', icon: <SignalIcon className="nav-ico" /> },
+    ] },
+    { title: 'Настройки', items: [
+      { key: 'automation', href: '/automation', label: 'Автоматизация', icon: <AutomationIcon className="nav-ico" /> },
+    ] },
   ];
 
   async function onLogout() {
@@ -62,15 +77,16 @@ export function DashboardLayout({ active, title, subtitle, actions, children }: 
       <aside className="sidebar">
         <div className="sidebar-brand"><BrandLogo /></div>
         <nav className="nav" aria-label="Навигация">
-          <button className={`nav-item${active === 'home' ? ' active' : ''}`} type="button" aria-current={active === 'home' ? 'page' : undefined} onClick={() => go('/dashboard')}>
-            <HomeIcon className="nav-ico" />Табло
-          </button>
-          <p className="sidebar-section">Каталог</p>
-          {items.map((item) => (
-            <button key={item.key} className={`nav-item${active === item.key ? ' active' : ''}`} type="button" aria-current={active === item.key ? 'page' : undefined} onClick={() => go(item.href)}>
-              {item.icon}{item.label}
-              {item.badge ? <span className={`nav-badge${item.warn ? ' is-warn' : ''}`}>{item.badge}</span> : null}
-            </button>
+          {sections.map((section, i) => (
+            <div key={i} className="nav">
+              {section.title ? <p className="sidebar-section">{section.title}</p> : null}
+              {section.items.map((item) => (
+                <button key={item.key} className={`nav-item${active === item.key ? ' active' : ''}`} type="button" aria-current={active === item.key ? 'page' : undefined} onClick={() => go(item.href)}>
+                  {item.icon}{item.label}
+                  {item.badge ? <span className={`nav-badge${item.warn ? ' is-warn' : ''}`}>{item.badge}</span> : null}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-foot">

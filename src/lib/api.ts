@@ -18,6 +18,18 @@ import type {
   GoneDraftResult,
   HealthSnapshot,
   PublishResult,
+  JournalEntry,
+  JournalInput,
+  AutomationSettings,
+  AutomationRun,
+  AutomationStepResult,
+  AutomationState,
+  PriceSignalsReport,
+  QualityIssue,
+  QualityList,
+  QualityRow,
+  QualitySummary,
+  TranslationProposal,
   SupplierKey,
   SyncTarget,
 } from './types';
@@ -301,3 +313,32 @@ export const applyInventoryBatch = (supplier: SupplierKey, token: string, allowL
 export async function getInventoryHistory() {
   return parseResponse<{ runs: InventoryHistory[]; durable: boolean }>(await fetch('/api/inventory/history', { credentials: 'same-origin' }));
 }
+
+// ---------- Ops pages ----------
+async function getJson<T>(path: string) {
+  return parseResponse<T>(await fetch(path, { credentials: 'same-origin' }));
+}
+export const getJournal = () => getJson<{ entries: JournalEntry[] }>('/api/journal');
+export const addJournal = (entry: JournalInput, undo?: { kind: 'prices'; supplierKey: SupplierKey; items: unknown[] }) =>
+  postJson<{ entry: JournalEntry }>('/api/journal', { entry, undo }).catch(() => null);
+export const undoJournal = (id: string) => postJson<{ totals: { ok: number; skipped: number; failed: number } }>('/api/journal/undo', { id, confirm: true });
+
+export const getAutomation = () => getJson<AutomationState>('/api/automation');
+export const saveAutomation = (settings: AutomationSettings) => postJson<{ settings: AutomationSettings }>('/api/automation/settings', { settings });
+export const startAutomation = () => postJson<{ run: AutomationRun }>('/api/automation/start', {});
+export const runAutomationStep = (runId: string, step: string) => postJson<{ run: AutomationRun; result: AutomationStepResult }>('/api/automation/step', { runId, step });
+export const sendTestEmail = (to: string[]) => postJson<{ provider: string; accepted: number }>('/api/automation/test-email', { to });
+export const getEmailPreview = () => getJson<{ subject: string | null; html: string | null }>('/api/automation/email-preview');
+
+export const getPriceSignals = (supplier: SupplierKey, minMultiplier: number) => postJson<PriceSignalsReport>('/api/price-signals', { supplier, minMultiplier });
+
+export const getQualitySummary = (fresh = false) => postJson<QualitySummary>('/api/quality/summary', { fresh });
+export const getQualityList = (params: { issue?: QualityIssue | ''; status?: string; vendor?: string; search?: string; offset?: number; limit?: number }) => postJson<QualityList>('/api/quality/list', params);
+export const setQualityStatus = (productIds: string[], status: 'ACTIVE' | 'DRAFT') =>
+  postJson<{ results: Array<{ id: string; status: 'success' | 'failed'; reason?: string }>; counts: { ok: number; failed: number } }>('/api/quality/status', { productIds, status, confirm: true });
+
+export const getTranslationStatus = () => getJson<{ configured: boolean; model: string }>('/api/translations/status');
+export const getUntranslated = (fresh = false) => postJson<{ generatedAt: string; total: number; drafts: number; rows: QualityRow[] }>('/api/translations/list', { fresh });
+export const translateProducts = (productIds: string[]) => postJson<{ model: string; results: TranslationProposal[] }>('/api/translations/translate', { productIds });
+export const applyTranslations = (items: Array<{ productId: string; title: string; descriptionHtml?: string; seoTitle?: string; seoDescription?: string; expectedTitle: string }>, publish: boolean) =>
+  postJson<{ results: Array<{ productId: string; status: 'success' | 'skipped' | 'failed'; reason?: string; before?: string; after?: string }>; counts: { ok: number; skipped: number; failed: number } }>('/api/translations/apply', { items, publish, confirm: true });
